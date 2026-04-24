@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 3 context gathered
-last_updated: "2026-04-24T05:04:41.782Z"
-last_activity: 2026-04-24 -- Phase 03 planning complete
+stopped_at: Plan 03-01 complete
+last_updated: "2026-04-24T05:22:37Z"
+last_activity: 2026-04-24 -- Plan 03-01 (payload + prompt + LiteLLM hardening) complete
 progress:
   total_phases: 6
   completed_phases: 2
-  total_plans: 8
-  completed_plans: 6
-  percent: 75
+  total_plans: 9
+  completed_plans: 7
+  percent: 78
 ---
 
 # Project State
@@ -21,24 +21,24 @@ progress:
 See: `.planning/PROJECT.md` (updated 2026-04-23)
 
 **Core value:** Deterministic, high-fidelity VCF parsing and reporting first; LLM explanation is additive and never authoritative.
-**Current focus:** Phase 02 — Background-Job Primitive
+**Current focus:** Phase 03 — Explanation-Layer Hardening
 
 ## Current Position
 
-Phase: 02 (Background-Job Primitive) — COMPLETE
-Plan: 2 of 2 (Phase 2 done; Phase 3 plans TBD)
-Status: Ready to execute
-Last activity: 2026-04-24 -- Phase 03 planning complete
+Phase: 03 (Explanation-Layer Hardening) — EXECUTING
+Plan: 2 of 2 (next)
+Status: Plan 03-01 complete; Plan 03-02 ready to execute
+Last activity: 2026-04-24 -- Plan 03-01 (payload + prompt + LiteLLM hardening) complete
 
-Progress: `[██████████]` 100% of planned plans (Phases 3–6 plan counts are TBD)
+Progress: `[█████████░]` 78% of planned plans (Phases 3–6 plan counts still firming up)
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 9
+- Total plans completed: 10
 - Average duration: ~4 min/plan
-- Total execution time: ~0.3 hours
+- Total execution time: ~0.4 hours
 
 **By Phase:**
 
@@ -46,12 +46,12 @@ Progress: `[██████████]` 100% of planned plans (Phases 3–6
 |-------|-------|-------|----------|
 | 1. Truth-Layer Correctness | 4/4 | ~16 min | ~4 min |
 | 2. Background-Job Primitive | 2/2 | ~9 min 15s | ~4m 38s |
-| 3. Explanation-Layer Hardening | 0/TBD | — | — |
+| 3. Explanation-Layer Hardening | 1/2 | ~5 min 21s | ~5m 21s |
 | 4. Real-Time UX | 0/TBD | — | — |
 | 5. Annotator Registry + Tests | 0/TBD | — | — |
 | 6. Scope-Parity Closure | 0/TBD | — | — |
 
-**Recent Trend:** Plan 02-02 completed in 2m 48s with zero deviations — the plan's verbatim-string invariants landed exactly, including the U+2014 em-dash. Live DB verification caught a real leftover orphaned row from Plan 02-01's smoke tests (correctly reconciled).
+**Recent Trend:** Plan 03-01 completed in 5m 21s with two Rule 1 auto-fixes — both for plan-spec self-contradictions where the mandated comment/docstring text included the exact substring the verify check asserts is absent (the architectural-invariant comment in `ai.py` and the test docstring in `test_architectural_invariants.py`). All 8 must_haves and all 8 success-criteria REQs satisfied. The 4-rule SYSTEM_PROMPT, 9-field whitelisted payload, `ollama_chat/` prefix, 60s timeout, and `logger = logging.getLogger(__name__)` are now in place; plan 03-02 is unblocked.
 
 *Updated after each plan completion.*
 
@@ -82,6 +82,11 @@ Recent/entering-state decisions affecting current work:
 - **Plan 02-02 SQL choice:** chose `NOT IN (SELECT DISTINCT upload_id FROM variants)` over `LEFT JOIN ... WHERE v.upload_id IS NULL` for verify — both produce the same plan on DuckDB, but NOT IN keeps the COUNT SELECT byte-identical to the UPDATE WHERE, shrinking Phase 5's test-assertion surface.
 - **Plan 02-02 log levels:** reconcile uses `logger.info` (routine housekeeping on every boot post-crash); verify uses `logger.warning` (non-zero count means data-integrity recovery — operator must notice). Both silent on `count == 0` (clean boots accumulate no noise).
 - **Plan 02-02 new status value:** `'corrupted'` joins `queued | processing | completed | failed` in the `uploads.status` TEXT column — no schema change required because there was never a CHECK constraint. UI currently renders it as generic error; distinct error-card surfacing deferred to Phase 6 (optional).
+- **Plan 03-01 D-01:** Picked snpEff 4-tier taxonomy (HIGH/MODERATE/LOW/MODIFIER) over the DefaultAnnotator cue set for `_IMPACT_FLAGS` — standard external vocabulary, well-known to genomics audience.
+- **Plan 03-01 D-05:** Added the FIRST/LAST clarifying sentence to RULE 1 verbatim per RESEARCH.md research-recommended addition (T-03-02 delimiter-smuggling mitigation). The system-prompt RULE 1 now explicitly tells the model the FIRST `<variant>` opens and the LAST `</variant>` closes — defense against the JSON-doesn't-escape-`</variant>` smuggling vector.
+- **Plan 03-01 D-08:** Locked the 5-key explain_variant return shape (`explanation, disclaimer, warnings, refusal, fallback`) NOW even though plan 03-01 only populates two of them — plan 03-02 widens the body without re-touching the signature.
+- **Plan 03-01 D-10 stricter alternative:** The architectural-invariant test ships TWO assertions instead of one — `from app.core.database` (canonical) AND `import app.core.database` (bare). CONTEXT.md D-10 Claude's Discretion permits this stricter form; both pass under the current `ai.py`.
+- **Plan 03-01 deviation pattern (Rule 1):** When a plan's mandated literal text contains the exact substring its own verify command asserts is absent, reword to satisfy both intents — preserve the human-readable purpose of the comment/docstring while keeping the substring assertion sound. Recorded twice in this plan: architectural-invariant comment (`ai.py`) and test docstring (`test_architectural_invariants.py`).
 
 ### Pending Todos
 
@@ -110,6 +115,6 @@ Items carried forward from prior work (catalogued at rebuild start):
 
 ## Session Continuity
 
-Last session: 2026-04-24T04:18:48.284Z
-Stopped at: Phase 3 context gathered
-Resume file: .planning/phases/03-explanation-layer-hardening/03-CONTEXT.md
+Last session: 2026-04-24T05:22:37Z
+Stopped at: Plan 03-01 complete
+Resume file: .planning/phases/03-explanation-layer-hardening/03-02-PLAN.md

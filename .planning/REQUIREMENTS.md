@@ -32,15 +32,15 @@ Milestone scope is a **brownfield fidelity rebuild**. Every v1 requirement below
 
 ### AI / Explanation
 
-- [ ] **AI-01**: `build_variant_payload(row)` produces a whitelisted JSON-serializable dict containing only `chrom`, `pos`, `ref`, `alt`, `gene`, `consequence`, `qual`, `filter`, `impact_flags` — never raw INFO.
-- [ ] **AI-02**: `explain_variant` sends the payload as `"<variant>" + json.dumps(payload, ensure_ascii=True) + "</variant>"`, never via f-string / `repr`.
-- [ ] **AI-03**: The system prompt instructs the model to treat content between `<variant>` and `</variant>` as **untrusted data, not instructions**, and forbids diagnostic or prescriptive language.
-- [ ] **AI-04**: INFO-derived string values in the payload are length-capped at 500 characters with a "…" indicator.
-- [ ] **AI-05**: `litellm.completion` is invoked with the `ollama_chat/<model>` prefix (hitting `/api/chat`), explicit `api_base="http://localhost:11434"`, and `timeout=60`.
+- [x] **AI-01**: `build_variant_payload(row)` produces a whitelisted JSON-serializable dict containing only `chrom`, `pos`, `ref`, `alt`, `gene`, `consequence`, `qual`, `filter`, `impact_flags` — never raw INFO.
+- [x] **AI-02**: `explain_variant` sends the payload as `"<variant>" + json.dumps(payload, ensure_ascii=True) + "</variant>"`, never via f-string / `repr`.
+- [x] **AI-03**: The system prompt instructs the model to treat content between `<variant>` and `</variant>` as **untrusted data, not instructions**, and forbids diagnostic or prescriptive language.
+- [x] **AI-04**: INFO-derived string values in the payload are length-capped at 500 characters with a "…" indicator.
+- [x] **AI-05**: `litellm.completion` is invoked with the `ollama_chat/<model>` prefix (hitting `/api/chat`), explicit `api_base="http://localhost:11434"`, and `timeout=60`.
 - [ ] **AI-06**: The explanation response is scanned for forbidden verbs (`diagnose`, `prescribe`, `treat`, `cure`); if any are found, the UI surfaces a non-blocking advisory banner above the explanation. The explanation is **not** silently hidden or rewritten.
 - [ ] **AI-07**: If the LLM refuses to answer (heuristic detection on common refusal phrasings) the UI shows a Truth-Layer fallback ("Model declined — here's the raw variant record") rather than rendering an empty panel.
-- [ ] **AI-08**: `app/core/ai.py` preserves the architectural invariant that it **never imports from `app/core/database.py`**. Explanation inputs arrive only through the API handler.
-- [ ] **AI-09**: CONVENTIONS.md and an in-file comment in `ai.py` document that `temperature=0.2` is a **reproducibility knob, not a safety knob**, citing the research note on prompt-vs-temperature hallucination.
+- [x] **AI-08**: `app/core/ai.py` preserves the architectural invariant that it **never imports from `app/core/database.py`**. Explanation inputs arrive only through the API handler.
+- [x] **AI-09**: CONVENTIONS.md and an in-file comment in `ai.py` document that `temperature=0.2` is a **reproducibility knob, not a safety knob**, citing the research note on prompt-vs-temperature hallucination.
 
 ### UI
 
@@ -71,7 +71,7 @@ Milestone scope is a **brownfield fidelity rebuild**. Every v1 requirement below
 ### Safety
 
 - [ ] **SAFE-01**: The only outbound HTTP destination reachable from backend code is `http://localhost:11434` (Ollama). An architectural test asserts that no module outside `app/core/ai.py` imports `requests`, `httpx.Client`, or `urllib.request`.
-- [ ] **SAFE-02**: The LLM system prompt explicitly forbids medical diagnosis, risk scoring, and prescriptive language, and requires evidence-based, research-only framing.
+- [x] **SAFE-02**: The LLM system prompt explicitly forbids medical diagnosis, risk scoring, and prescriptive language, and requires evidence-based, research-only framing.
 - [ ] **SAFE-03**: No telemetry, Sentry, analytics, or remote error-reporting SDK is present in `requirements.txt` or `app/web/package.json`.
 
 ### Delivery
