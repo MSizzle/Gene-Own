@@ -17,6 +17,7 @@ function App() {
   const [selectedUpload, setSelectedUpload] = React.useState<string | undefined>();
   const [uploading, setUploading] = React.useState(false);
   const [explanations, setExplanations] = React.useState<Record<string, ExplainResponse | string>>({});
+  const [focusedChrom, setFocusedChrom] = React.useState<string | null>(null);
 
   const refresh = React.useCallback(async () => {
     const uploadParams = selectedUpload ? `?upload_id=${selectedUpload}` : "";
@@ -136,6 +137,8 @@ function App() {
             explanations={explanations}
             onExplain={explainVariant}
             selectedUpload={selectedUpload}
+            focusedChrom={focusedChrom}
+            onFocusedChromChange={setFocusedChrom}
           />
         ) : (
           <DiagnosticsView diagnostics={diagnostics} uploads={uploads} />
@@ -158,6 +161,8 @@ function Overview({
   explanations,
   onExplain,
   selectedUpload,
+  focusedChrom,
+  onFocusedChromChange,
 }: {
   activeUpload?: UploadStatus;
   density: DensityBin[];
@@ -167,14 +172,34 @@ function Overview({
   explanations: Record<string, ExplainResponse | string>;
   onExplain: (variantId: string) => void;
   selectedUpload?: string;
+  focusedChrom: string | null;
+  onFocusedChromChange: (chrom: string | null) => void;
 }) {
+  const displayed = focusedChrom
+    ? (highImpact.length ? highImpact : variants).filter((v) => v.chrom === focusedChrom)
+    : (highImpact.length ? highImpact : variants.slice(0, 8));
+
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(360px,0.75fr)]">
       <div className="space-y-5">
         <StatsStrip activeUpload={activeUpload} diagnostics={diagnostics} variants={variants} highImpact={highImpact} selectedUpload={selectedUpload} />
-        <SymbolicDnaMap density={density} />
+        <SymbolicDnaMap density={density} focusedChrom={focusedChrom} onFocusedChromChange={onFocusedChromChange} />
       </div>
-      <FindingCards variants={highImpact.length ? highImpact : variants.slice(0, 8)} explanations={explanations} onExplain={onExplain} />
+      <div className="space-y-3">
+        {focusedChrom && (
+          <div className="mb-3 inline-block rounded-sm border-l-4 border-amber-500 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
+            Showing chr{focusedChrom}{" "}
+            <button
+              onClick={() => onFocusedChromChange(null)}
+              aria-label="Clear chromosome filter"
+              className="ml-2 cursor-pointer hover:opacity-70"
+            >
+              ×
+            </button>
+          </div>
+        )}
+        <FindingCards variants={displayed} explanations={explanations} onExplain={onExplain} />
+      </div>
     </div>
   );
 }
@@ -238,7 +263,15 @@ function Metric({ icon, label, value, detail }: { icon: React.ReactNode; label: 
   );
 }
 
-function SymbolicDnaMap({ density }: { density: DensityBin[] }) {
+function SymbolicDnaMap({
+  density,
+  focusedChrom,
+  onFocusedChromChange,
+}: {
+  density: DensityBin[];
+  focusedChrom: string | null;
+  onFocusedChromChange: (chrom: string | null) => void;
+}) {
   const maxCount = Math.max(...density.map((item) => item.count), 1);
   const chromosomes = Array.from(new Set(density.map((item) => item.chrom))).slice(0, 18);
   const lanes = chromosomes.length ? chromosomes : ["1", "2", "3", "4", "5", "6", "7", "8"];
@@ -256,17 +289,38 @@ function SymbolicDnaMap({ density }: { density: DensityBin[] }) {
         {lanes.map((chrom, index) => {
           const y = 26 + index * 22;
           const bins = density.filter((item) => item.chrom === chrom).slice(0, 22);
+          const isActive = focusedChrom === chrom;
           return (
             <g key={chrom}>
               <text x="18" y={y + 4} className="fill-slate-600 text-[11px]">
                 chr{chrom}
               </text>
-              <line x1="70" x2="880" y1={y} y2={y} stroke="#cbd5e1" strokeWidth="8" strokeLinecap="round" />
+              <line
+                x1="70" x2="880" y1={y} y2={y}
+                stroke={isActive ? "#0f766e" : "#cbd5e1"}
+                strokeWidth="8"
+                strokeLinecap="round"
+                style={{ cursor: "pointer" }}
+                tabIndex={0}
+                onClick={() => onFocusedChromChange(chrom)}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") onFocusedChromChange(chrom); }}
+              />
               {bins.map((bin, binIndex) => {
                 const x = 80 + ((bin.megabase_bin % 120) / 120) * 780;
                 const radius = 4 + (bin.count / maxCount) * 12;
                 const color = bin.count === maxCount ? "#dc2626" : bin.count > maxCount * 0.5 ? "#ea580c" : "#0f766e";
-                return <circle key={`${chrom}-${binIndex}`} cx={x} cy={y} r={radius} fill={color} opacity="0.78" />;
+                return (
+                  <circle
+                    key={`${chrom}-${binIndex}`}
+                    cx={x} cy={y} r={radius}
+                    fill={color}
+                    opacity="0.78"
+                    style={{ cursor: "pointer" }}
+                    tabIndex={0}
+                    onClick={() => onFocusedChromChange(chrom)}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") onFocusedChromChange(chrom); }}
+                  />
+                );
               })}
             </g>
           );
