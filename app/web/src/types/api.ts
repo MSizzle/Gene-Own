@@ -56,3 +56,28 @@ export type Diagnostics = {
     next_steps: string;
   }[];
 };
+
+export type ExplainResponse = {
+  explanation: string;
+  disclaimer: string;
+  warnings: Array<{
+    verb: string;
+    offset: number;
+    context: string;
+  }>;
+  refusal: boolean;
+  fallback: {
+    message: string;
+    variant: {
+      chrom: string;
+      pos: number;
+      ref: string;
+      alt: string;
+      gene: string | null;
+      consequence: string | null;
+      qual: number | null;
+      filter: string | null;
+      impact_flags: string[];
+    };
+  } | null;
+};
