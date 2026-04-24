@@ -10,7 +10,7 @@ Milestone scope is a **brownfield fidelity rebuild**. Every v1 requirement below
 ### Ingest
 
 - [ ] **INGEST-01**: User can upload a `.vcf` or `.vcf.gz` file via the UI; the server streams it to disk at `app/data/uploads/<upload_id>_<filename>` without loading the whole file into memory.
-- [ ] **INGEST-02**: The server rejects uploads larger than 2 GB with HTTP 413 and a human-readable `detail` suggesting `.vcf.gz` compression.
+- [x] **INGEST-02**: The server rejects uploads larger than 2 GB with HTTP 413 and a human-readable `detail` suggesting `.vcf.gz` compression.
 - [ ] **INGEST-03**: Ingest runs outside the request/response cycle via a lifespan-owned `anyio.create_task_group()` Job Manager (`app/core/jobs.py`) — **not** FastAPI `BackgroundTasks`.
 - [ ] **INGEST-04**: Ingest of a single file runs inside a single long-lived DuckDB connection wrapped in an explicit `BEGIN` / `COMMIT` transaction. On exception, `ROLLBACK` leaves zero rows for that `upload_id`.
 - [ ] **INGEST-05**: Ingest is idempotent: the Job Manager issues `DELETE FROM variants WHERE upload_id = ?` before streaming so retries never leave duplicate rows.
@@ -145,7 +145,7 @@ Populated 2026-04-23 by `gsd-roadmapper`. Phases defined in `.planning/ROADMAP.m
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | INGEST-01 | Phase 2 — Background-Job Primitive | Pending |
-| INGEST-02 | Phase 1 — Truth-Layer Correctness | Pending |
+| INGEST-02 | Phase 1 — Truth-Layer Correctness | Complete |
 | INGEST-03 | Phase 2 — Background-Job Primitive | Pending |
 | INGEST-04 | Phase 1 — Truth-Layer Correctness | Pending |
 | INGEST-05 | Phase 1 — Truth-Layer Correctness | Pending |
