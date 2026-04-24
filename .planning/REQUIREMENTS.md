@@ -44,10 +44,10 @@ Milestone scope is a **brownfield fidelity rebuild**. Every v1 requirement below
 
 ### UI
 
-- [ ] **UI-01**: The React SPA is served at `/` by FastAPI from `app/web/dist` when built, same-origin in production.
+- [x] **UI-01**: The React SPA is served at `/` by FastAPI from `app/web/dist` when built, same-origin in production.
 - [ ] **UI-02**: The symbolic, non-literal DNA map renders variant density per chromosome (SVG / Canvas) — no anatomical chromosome visualization.
 - [ ] **UI-03**: The density map supports click-to-filter: clicking a bucket filters the Finding Cards list to that chromosome region.
-- [ ] **UI-04**: All polling fetches (`/api/uploads`, `/api/variants`, `/api/density`, `/api/diagnostics`) run on a 3s interval with an `AbortController` per tick; a failed fetch skips the state update instead of wiping the UI.
+- [x] **UI-04**: All polling fetches (`/api/uploads`, `/api/variants`, `/api/density`, `/api/diagnostics`) run on a 3s interval with an `AbortController` per tick; a failed fetch skips the state update instead of wiping the UI.
 - [ ] **UI-05**: The browser subscribes to `GET /api/uploads/<upload_id>/events` (SSE) for in-flight ingest progress; upload progress is monotonic — the bar never drifts backwards on retry.
 - [ ] **UI-06**: The Diagnostics tab displays Ollama connection status, current and recent upload progress, DuckDB file size, variant row count, and the parser QUAL disposition counters from INGEST-11.
 - [ ] **UI-07**: A persistent bottom-center disclaimer reads "For Research and Educational Use Only. Not for Clinical or Diagnostic Use." and is present on every view.
@@ -64,8 +64,8 @@ Milestone scope is a **brownfield fidelity rebuild**. Every v1 requirement below
 - [ ] **PLAT-05**: `GET /api/health` returns `{ok, disclaimer, version, git_sha, started_at, build_id}` — not just `{ok, disclaimer}`.
 - [ ] **PLAT-06**: Each module under `app/core/*.py` and `app/api/*.py` uses `logger = logging.getLogger(__name__)` with INFO-level lines at ingest milestones and WARN on recoverable errors. No `print` calls in backend source.
 - [ ] **PLAT-07**: The server fails fast with a human-readable "Port 3003 already in use — set PORT=… or stop the other process" message when its loopback port is occupied.
-- [ ] **PLAT-08**: The CORS middleware is removed; the Vite dev proxy + same-origin production serve plan eliminates the need for it.
-- [ ] **PLAT-09**: `/api/*` responses set `Cache-Control: no-store`. `index.html` is served with `Cache-Control: no-store, must-revalidate`; hashed `assets/*` bundles are served immutable.
+- [x] **PLAT-08**: The CORS middleware is removed; the Vite dev proxy + same-origin production serve plan eliminates the need for it.
+- [x] **PLAT-09**: `/api/*` responses set `Cache-Control: no-store`. `index.html` is served with `Cache-Control: no-store, must-revalidate`; hashed `assets/*` bundles are served immutable.
 - [ ] **PLAT-10**: Absolute filesystem paths are rewritten via `Path.relative_to(DATA_DIR)` before being logged or returned in API error bodies.
 
 ### Safety
@@ -170,10 +170,10 @@ Populated 2026-04-23 by `gsd-roadmapper`. Phases defined in `.planning/ROADMAP.m
 | AI-07 | Phase 3 — Explanation-Layer Hardening | Complete (Plan 03-02, 2026-04-24) |
 | AI-08 | Phase 3 — Explanation-Layer Hardening | Complete (Plan 03-01, 2026-04-24) |
 | AI-09 | Phase 3 — Explanation-Layer Hardening | Complete (Plan 03-01, 2026-04-24) |
-| UI-01 | Phase 4 — Real-Time UX | Pending |
+| UI-01 | Phase 4 — Real-Time UX | Complete (Plan 04-03, 2026-04-24) |
 | UI-02 | Phase 4 — Real-Time UX | Pending |
 | UI-03 | Phase 4 — Real-Time UX | Pending |
-| UI-04 | Phase 4 — Real-Time UX | Pending |
+| UI-04 | Phase 4 — Real-Time UX | Complete (Plan 04-03, 2026-04-24) |
 | UI-05 | Phase 4 — Real-Time UX | Pending |
 | UI-06 | Phase 6 — Scope-Parity Closure | Pending |
 | UI-07 | Phase 6 — Scope-Parity Closure | Pending |
@@ -187,8 +187,8 @@ Populated 2026-04-23 by `gsd-roadmapper`. Phases defined in `.planning/ROADMAP.m
 | PLAT-05 | Phase 6 — Scope-Parity Closure | Pending |
 | PLAT-06 | Phase 6 — Scope-Parity Closure | Pending |
 | PLAT-07 | Phase 6 — Scope-Parity Closure | Pending |
-| PLAT-08 | Phase 4 — Real-Time UX | Pending |
-| PLAT-09 | Phase 4 — Real-Time UX | Pending |
+| PLAT-08 | Phase 4 — Real-Time UX | Complete (Plan 04-03, 2026-04-24) |
+| PLAT-09 | Phase 4 — Real-Time UX | Complete (Plan 04-03, 2026-04-24) |
 | PLAT-10 | Phase 6 — Scope-Parity Closure | Pending |
 | SAFE-01 | Phase 6 — Scope-Parity Closure | Pending |
 | SAFE-02 | Phase 3 — Explanation-Layer Hardening | Complete (Plan 03-01, 2026-04-24) |

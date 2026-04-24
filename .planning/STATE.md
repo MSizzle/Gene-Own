@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 04-02-PLAN.md (density materialization + click-to-filter)
-last_updated: "2026-04-24T13:51:00Z"
-last_activity: 2026-04-24 -- Phase 04 Plan 02 complete (density_summary DDL, variant_density O(bins) rewrite, 4 publish callsites, focusedChrom click-to-filter + filter pill)
+stopped_at: Completed 04-03-PLAN.md (CORS removal, cache-control middleware, polling hardening)
+last_updated: "2026-04-24T13:56:27Z"
+last_activity: 2026-04-24 -- Phase 04 Plan 03 complete (CORSMiddleware removed, NoStoreApiMiddleware, SpaStaticFiles, events router registered, Promise.allSettled polling rewrite)
 progress:
   total_phases: 6
   completed_phases: 3
@@ -25,10 +25,10 @@ See: `.planning/PROJECT.md` (updated 2026-04-23)
 
 ## Current Position
 
-Phase: 04 (Real-Time UX) — IN PROGRESS (2/3 plans complete)
+Phase: 04 (Real-Time UX) — COMPLETE (3/3 plans complete)
 Previous phase: 03 (Explanation-Layer Hardening) — COMPLETE & VERIFIED
-Status: Plan 04-02 complete; ready for 04-03 (polling hardening + CORS removal + cache headers)
-Last activity: 2026-04-24 -- Plan 04-02 complete — density_summary DDL, variant_density O(bins) rewrite, 4 SSE publish callsites in process_vcf_file, focusedChrom click-to-filter + amber filter pill
+Status: All three Phase 4 plans complete; ready for Phase 5 (Annotator Registry + Tests)
+Last activity: 2026-04-24 -- Plan 04-03 complete — CORSMiddleware removed, NoStoreApiMiddleware + SpaStaticFiles added, events router registered, Promise.allSettled polling rewrite
 
 Progress: `[████████░░]` 80% of planned plans (Phases 4–6 plan counts still firming up)
 
@@ -100,6 +100,10 @@ Recent/entering-state decisions affecting current work:
 - **Plan 04-02 D-11 lazy import:** `from app.api.events import publish` is lazy-imported inside `process_vcf_file` body — Truth Layer does not hard-depend on API layer at module import time.
 - **Plan 04-02 — corrupted not published:** `corrupted` status is set by `verify_completed_uploads()` at startup before any SSE subscribers exist; no publish callsite needed in `process_vcf_file`.
 - **Plan 04-02 — variant_density rewrite:** Response shape byte-identical (chrom, megabase_bin, count); no TS type changes. `upload_id=None` path SUMs across uploads; `upload_id=X` path filters. Both parametrized (T-04-02-01 mitigated).
+- **Plan 04-03 D-16:** CORS removal is total — no env-var guard, no DEBUG mode. Same-origin production + Vite proxy in dev make CORS redundant; its presence masks proxy misconfigurations.
+- **Plan 04-03 D-17:** NoStoreApiMiddleware registered via add_middleware (outermost) — covers 404s, error handlers, and SSE EventSourceResponse that bypass route-level dependencies.
+- **Plan 04-03 D-18:** SpaStaticFiles uses `response.status_code == 200` guard before setting headers — avoids touching 404 redirect responses from StaticFiles html=True fallback.
+- **Plan 04-03 polling:** AbortError from ctl.abort() treated identically to network failure — rejected allSettled entry whose prior state persists; no console.error needed.
 
 ### Pending Todos
 
@@ -128,8 +132,8 @@ Items carried forward from prior work (catalogued at rebuild start):
 
 ## Session Continuity
 
-Last session: 2026-04-24T13:51:00Z
-Stopped at: Completed 04-02-PLAN.md (density materialization + click-to-filter)
-Resume file: .planning/phases/04-real-time-ux/04-02-SUMMARY.md
-Next action (autonomous): `/gsd-execute-phase 4 --plan 04-03` (polling hardening + CORS removal + cache headers).
-Next action (manual user follow-up): `/gsd-verify-work 3` for live Ollama red-team smoke (browser + uvicorn + ollama serve required) — confirms Phase 3 SC #1 (adversarial INFO inert) and SC #3 (refusal fallback live render).
+Last session: 2026-04-24T13:56:27Z
+Stopped at: Completed 04-03-PLAN.md (CORS removal + cache-control middleware + polling hardening)
+Resume file: .planning/phases/04-real-time-ux/04-03-SUMMARY.md
+Next action (autonomous): `/gsd-plan-phase 5` (Annotator Registry + Tests).
+Next action (manual user follow-up): `/gsd-verify-work 4` for Phase 4 live smoke (browser + uvicorn — confirm SSE progress bar, density click-to-filter, cache headers, polling resilience).
