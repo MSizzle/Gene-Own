@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 from contextlib import asynccontextmanager
 
@@ -7,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import router as api_router
-from app.core.database import initialize_database
+from app.core.database import initialize_database, DatabaseVersionError
 
 
 ROOT = Path(__file__).parent
@@ -16,7 +17,14 @@ WEB_DIST = ROOT / "app" / "web" / "dist"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    initialize_database()
+    try:
+        initialize_database()
+    except DatabaseVersionError as exc:
+        # Deliberate print to stderr: the refuse-to-start message must land ABOVE
+        # uvicorn's auto-logged traceback. logger.critical() lands BELOW it.
+        # This is the single documented exception to the no-print rule (CLAUDE.md §Conventions).
+        print(str(exc), file=sys.stderr)
+        raise
     yield
 
 
