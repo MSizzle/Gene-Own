@@ -2,6 +2,33 @@ from abc import ABC, abstractmethod
 from typing import Any
 
 
+ANNOTATORS: dict[str, type["BaseAnnotator"]] = {}
+
+
+def register(name: str):
+    """Decorator to register an annotator by name.
+
+    Raises ValueError if the name is already registered (fail-loud design, D-02).
+    """
+    def decorator(cls: type["BaseAnnotator"]) -> type["BaseAnnotator"]:
+        if name in ANNOTATORS:
+            raise ValueError(f"Annotator already registered: {name}")
+        ANNOTATORS[name] = cls
+        return cls
+    return decorator
+
+
+def get_annotator(name: str) -> "BaseAnnotator":
+    """Instantiate an annotator by name.
+
+    Raises KeyError if the name is unknown (D-04). Message lists all known names.
+    """
+    if name not in ANNOTATORS:
+        known = ", ".join(sorted(ANNOTATORS.keys())) or "(none)"
+        raise KeyError(f"Unknown annotator: {name!r}. Known: {known}")
+    return ANNOTATORS[name]()
+
+
 class BaseAnnotator(ABC):
     """Interface for deterministic variant annotation."""
 
@@ -10,6 +37,7 @@ class BaseAnnotator(ABC):
         raise NotImplementedError
 
 
+@register("default")
 class DefaultAnnotator(BaseAnnotator):
     """Extracts useful VCF INFO fields without reaching outside localhost."""
 
