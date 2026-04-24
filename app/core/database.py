@@ -92,6 +92,21 @@ def initialize_database() -> None:
             """
         )
 
+        # Phase 4 D-11: density_summary — pre-materialized bins for O(bins) reads.
+        # Additive DDL; schema_version stays at 1 (Phase 1 D-15). Idempotent.
+        con.execute(
+            """
+            CREATE TABLE IF NOT EXISTS density_summary (
+                upload_id    VARCHAR  NOT NULL,
+                chrom        VARCHAR  NOT NULL,
+                megabase_bin BIGINT   NOT NULL,
+                count        BIGINT   NOT NULL,
+                updated_at   TIMESTAMP NOT NULL DEFAULT now(),
+                PRIMARY KEY (upload_id, chrom, megabase_bin)
+            )
+            """
+        )
+
         # PLAT-01 + D-03: read schema_meta, seed if absent (brownfield), refuse on mismatch.
         rows = con.execute(
             "SELECT schema_version, duckdb_version_at_create FROM schema_meta LIMIT 1"
@@ -283,24 +298,30 @@ def query_variants(
 
 
 def variant_density(upload_id: str | None = None) -> list[dict[str, Any]]:
-    params: list[Any] = []
-    where = ""
-    if upload_id:
-        where = "WHERE upload_id = ?"
-        params.append(upload_id)
-
+    # Phase 4 D-13: reads only from density_summary (O(bins)), never re-aggregates variants.
     with get_connection() as con:
-        result = con.execute(
-            f"""
-            SELECT chrom, floor(pos / 1000000) AS megabase_bin, count(*) AS count
-            FROM variants
-            {where}
-            GROUP BY chrom, megabase_bin
-            ORDER BY count DESC
-            LIMIT 150
-            """,
-            params,
-        )
+        if upload_id is None:
+            # SUM across all uploads — distinct observations per upload.
+            result = con.execute(
+                """
+                SELECT chrom, megabase_bin, SUM(count) AS count
+                FROM density_summary
+                GROUP BY chrom, megabase_bin
+                ORDER BY count DESC
+                LIMIT 150
+                """
+            )
+        else:
+            result = con.execute(
+                """
+                SELECT chrom, megabase_bin, count
+                FROM density_summary
+                WHERE upload_id = ?
+                ORDER BY count DESC
+                LIMIT 150
+                """,
+                [upload_id],
+            )
         return rows_to_dicts(result)
 
 

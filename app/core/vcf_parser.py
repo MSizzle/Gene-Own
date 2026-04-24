@@ -63,8 +63,13 @@ def process_vcf_file(
     high_impact = 0
     batch: list[dict[str, Any]] = []
 
+    # Lazy import — Truth Layer does not hard-depend on API layer (Phase 2 D-11).
+    from app.api.events import publish  # noqa: PLC0415
+
     # Status writes are OUT-OF-TRANSACTION on a separate short-lived connection (D-06).
     update_upload_status(upload_id, "processing")
+    # Publish point 1: entering processing (D-06).
+    publish(upload_id, {"status": "processing", "processed": 0, "total": None, "high_impact": 0})
 
     # Long-lived connection: one connection, one transaction, one file (D-04).
     con = duckdb.connect(str(DB_PATH))
@@ -101,10 +106,30 @@ def process_vcf_file(
                         processed_variants=processed,
                         high_impact_variants=high_impact,
                     )
+                    # Publish point 2: per-batch milestone (D-06).
+                    publish(upload_id, {"status": "processing", "processed": processed, "total": None, "high_impact": high_impact})
 
         # Tail flush for the last partial batch.
         if batch:
             con.executemany(INSERT_VARIANTS_SQL, [_row_to_params(r) for r in batch])
+
+        # Phase 4 D-12: populate density_summary inside same transaction as variants.
+        # ROLLBACK undoes both tables atomically. Idempotent on retry (pairs with D-05 DELETE).
+        con.execute("DELETE FROM density_summary WHERE upload_id = ?", [upload_id])
+        con.execute(
+            """
+            INSERT INTO density_summary (upload_id, chrom, megabase_bin, count, updated_at)
+            SELECT upload_id,
+                   chrom,
+                   floor(pos / 1000000)::BIGINT AS megabase_bin,
+                   count(*)                     AS count,
+                   now()
+            FROM variants
+            WHERE upload_id = ?
+            GROUP BY upload_id, chrom, floor(pos / 1000000)::BIGINT
+            """,
+            [upload_id],
+        )
 
         con.execute("COMMIT")
         in_txn = False
@@ -117,6 +142,8 @@ def process_vcf_file(
             total_variants=processed,
             high_impact_variants=high_impact,
         )
+        # Publish point 3: completed (D-06).
+        publish(upload_id, {"status": "completed", "processed": processed, "total": processed, "high_impact": high_impact})
 
     except Exception as exc:
         if in_txn:
@@ -142,6 +169,8 @@ def process_vcf_file(
                 "All partial rows were rolled back; no cleanup needed on your side."
             ),
         )
+        # Publish point 4: failed (D-06).
+        publish(upload_id, {"status": "failed", "processed": processed, "total": None, "high_impact": high_impact})
         raise
     finally:
         con.close()
