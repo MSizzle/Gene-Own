@@ -46,10 +46,60 @@ RULE 4 — Required footer: End your response with this exact sentence on its ow
 _IMPACT_FLAGS = ("HIGH", "MODERATE", "LOW", "MODIFIER")
 
 
+# Forbidden-verb post-hoc scanner (REQ AI-06). Regex-validated against 28-case test suite
+# (RESEARCH.md §Forbidden Verb Regex Validation, run 2026-04-24). Covers 4 verb roots ×
+# standard English inflections. Case-insensitive via re.IGNORECASE. \b word-boundary
+# prevents false-positives on "pretreat", "discures", etc.
+_FORBIDDEN_VERB_RE = re.compile(
+    r"\b(diagnose|diagnoses|diagnosed|diagnosing|diagnosis|"
+    r"prescribe|prescribes|prescribed|prescribing|prescription|"
+    r"treat|treats|treated|treating|treatment|"
+    r"cure|cures|cured|curing)\b",
+    re.IGNORECASE,
+)
+
+# Refusal-phrase heuristic (REQ AI-07). 14 substring patterns covering llama3/mistral/gemma
+# common refusal phrasings. Substring match (not word-boundary) is intentional — "I can't"
+# and "I cannot" both must match. Case-insensitive via .lower() on the input once.
+# Tuned per RESEARCH.md §Refusal Phrase Survey (10-case coverage probe, 2026-04-24).
+_REFUSAL_PHRASES: tuple[str, ...] = (
+    "i cannot",
+    "i can't",
+    "i am not able",
+    "i'm not able",
+    "i am unable",
+    "i'm unable",
+    "consult a",
+    "consult with a",
+    "medical professional",
+    "healthcare provider",
+    "seek advice",
+    "seek professional",
+    "qualified professional",
+    "your doctor",
+)
+
+
 def _cap_string(value: Any, limit: int = 500) -> Any:
     if isinstance(value, str) and len(value) > limit:
         return value[:limit] + "…"
     return value
+
+
+def _scan_for_forbidden_verbs(text: str) -> list[dict[str, Any]]:
+    warnings: list[dict[str, Any]] = []
+    for match in _FORBIDDEN_VERB_RE.finditer(text):
+        warnings.append({
+            "verb": match.group(0).lower(),
+            "offset": match.start(),
+            "context": text[max(0, match.start() - 40):min(len(text), match.end() + 40)],
+        })
+    return warnings
+
+
+def _detect_refusal(text: str) -> bool:
+    lower = text.lower()
+    return any(phrase in lower for phrase in _REFUSAL_PHRASES)
 
 
 def build_variant_payload(variant: dict[str, Any]) -> dict[str, Any]:
@@ -108,13 +158,25 @@ def explain_variant(variant: dict[str, Any], model: str = DEFAULT_OLLAMA_MODEL) 
     )
     explanation_text = response["choices"][0]["message"]["content"]
 
-    # 03-02 will populate warnings/refusal/fallback. 03-01 ships empty safety-field shape.
+    warnings = _scan_for_forbidden_verbs(explanation_text)
+    if warnings:
+        logger.warning("Forbidden-verb count=%d in LLM output", len(warnings))
+
+    refusal = _detect_refusal(explanation_text)
+    fallback: dict[str, Any] | None = None
+    if refusal:
+        logger.info("LLM refusal detected for variant explain")
+        fallback = {
+            "message": "Model declined — here's the raw variant record",
+            "variant": payload,
+        }
+
     return {
         "explanation": explanation_text,
         "disclaimer": RESEARCH_DISCLAIMER,
-        "warnings": [],
-        "refusal": False,
-        "fallback": None,
+        "warnings": warnings,
+        "refusal": refusal,
+        "fallback": fallback,
     }
 
 
