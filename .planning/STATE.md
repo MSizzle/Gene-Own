@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: executing
-stopped_at: "Plan 01-04 complete (commits 2eba997, a0ce03f). schema_meta + DatabaseVersionError + lifespan refuse-to-start done. Phase 1 all 4 plans complete. Next: Phase 2 planning."
-last_updated: "2026-04-24T01:27:30Z"
+status: completed
+stopped_at: "Plan 01-04 complete (commits 2eba997, a0ce03f). Phase 1 all 4 plans complete. PLAT-01 + PLAT-02 satisfied. Next: Phase 2 planning (Background-Job Primitive)."
+last_updated: "2026-04-24T01:32:20.375Z"
 last_activity: 2026-04-24
 progress:
   total_phases: 6
@@ -25,8 +25,8 @@ See: `.planning/PROJECT.md` (updated 2026-04-23)
 
 ## Current Position
 
-Phase: 1 (Truth-Layer Correctness) — COMPLETE
-Plan: 4 of 4
+Phase: 2
+Plan: Not started
 Status: Phase complete — ready for Phase 2
 Last activity: 2026-04-24
 
@@ -36,7 +36,7 @@ Progress: `[███░░░░░░░]` 75% (Phase 1)
 
 **Velocity:**
 
-- Total plans completed: 3
+- Total plans completed: 7
 - Average duration: ~4 min/plan
 - Total execution time: ~0.2 hours
 
@@ -50,6 +50,7 @@ Progress: `[███░░░░░░░]` 75% (Phase 1)
 | 4. Real-Time UX | 0/TBD | — | — |
 | 5. Annotator Registry + Tests | 0/TBD | — | — |
 | 6. Scope-Parity Closure | 0/TBD | — | — |
+| 1 | 4 | - | - |
 
 **Recent Trend:** No plans completed yet.
 

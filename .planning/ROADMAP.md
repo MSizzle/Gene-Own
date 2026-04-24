@@ -14,7 +14,7 @@ Granularity is **coarse** (config.json) → target 6 phases with 1–3 plans eac
 - Integer phases (1–6): Planned milestone work.
 - Decimal phases (e.g., 2.1): Reserved for urgent insertions via `/gsd-insert-phase`.
 
-- [ ] **Phase 1: Truth-Layer Correctness** — Indexed variant lookup, transactional ingest with rollback, upload size limit, dual-track schema versioning (app + DuckDB file format).
+- [x] **Phase 1: Truth-Layer Correctness** — Indexed variant lookup, transactional ingest with rollback, upload size limit, dual-track schema versioning (app + DuckDB file format). (completed 2026-04-24)
 - [ ] **Phase 2: Background-Job Primitive** — Lifespan-owned `anyio` Job Manager replaces `BackgroundTasks`; startup reconciliation of orphaned uploads; raw-upload cleanup on terminal status.
 - [ ] **Phase 3: Explanation-Layer Hardening** — Injection-hardened LLM payload (whitelist + `<variant>` delimiter + JSON), fortified system prompt, refusal/forbidden-verb UX, correct LiteLLM Ollama integration.
 - [ ] **Phase 4: Real-Time UX** — SSE progress endpoint, materialized density cache with `upload_id` scoping, polling hardening with `AbortController`, CORS middleware removed, cache-control hygiene.
@@ -109,7 +109,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Truth-Layer Correctness | 4/4 | Complete | 2026-04-24 |
+| 1. Truth-Layer Correctness | 4/4 | Complete    | 2026-04-24 |
 | 2. Background-Job Primitive | 0/TBD | Not started | - |
 | 3. Explanation-Layer Hardening | 0/TBD | Not started | - |
 | 4. Real-Time UX | 0/TBD | Not started | - |
