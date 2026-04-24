@@ -106,3 +106,39 @@ def reconcile_orphaned_uploads() -> int:
         )
     logger.info("Reconciled %d orphaned upload(s) to failed", before)
     return before
+
+
+def verify_completed_uploads() -> int:
+    """Re-label completed uploads with zero variant rows as corrupted (PLAT-04).
+
+    Closes Pitfall 16 ("completed ≠ durable"): if the process crashed between
+    process_vcf_file's COMMIT and the out-of-transaction update_upload_status call
+    (Phase 1 D-06), the uploads row can read status='completed' while the variants
+    table holds zero rows for that upload_id. This function re-labels such rows
+    as 'corrupted' so the UI never shows a status that lies about the durable state.
+
+    Returns the number of rows re-labeled (useful for test introspection; Phase 5).
+    """
+    with get_connection() as con:
+        before = con.execute(
+            """
+            SELECT COUNT(*)
+              FROM uploads
+             WHERE status = 'completed'
+               AND upload_id NOT IN (SELECT DISTINCT upload_id FROM variants)
+            """
+        ).fetchone()[0]
+        if before == 0:
+            return 0
+        con.execute(
+            """
+            UPDATE uploads
+               SET status = 'corrupted',
+                   error_message = 'Upload marked completed but no variant rows exist — possible crash between COMMIT and status update.',
+                   next_steps = 'Re-upload the file to rebuild the variant table for this upload.'
+             WHERE status = 'completed'
+               AND upload_id NOT IN (SELECT DISTINCT upload_id FROM variants)
+            """
+        )
+    logger.warning("Marked %d completed upload(s) as corrupted", before)
+    return before
