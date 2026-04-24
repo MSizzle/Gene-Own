@@ -161,15 +161,15 @@ Populated 2026-04-23 by `gsd-roadmapper`. Phases defined in `.planning/ROADMAP.m
 | QUERY-03 | Phase 1 — Truth-Layer Correctness | Complete |
 | QUERY-04 | Phase 4 — Real-Time UX | Pending |
 | QUERY-05 | Phase 4 — Real-Time UX | Pending |
-| AI-01 | Phase 3 — Explanation-Layer Hardening | Pending |
-| AI-02 | Phase 3 — Explanation-Layer Hardening | Pending |
-| AI-03 | Phase 3 — Explanation-Layer Hardening | Pending |
-| AI-04 | Phase 3 — Explanation-Layer Hardening | Pending |
-| AI-05 | Phase 3 — Explanation-Layer Hardening | Pending |
+| AI-01 | Phase 3 — Explanation-Layer Hardening | Complete (Plan 03-01, 2026-04-24) |
+| AI-02 | Phase 3 — Explanation-Layer Hardening | Complete (Plan 03-01, 2026-04-24) |
+| AI-03 | Phase 3 — Explanation-Layer Hardening | Complete (Plan 03-01, 2026-04-24) |
+| AI-04 | Phase 3 — Explanation-Layer Hardening | Complete (Plan 03-01, 2026-04-24) |
+| AI-05 | Phase 3 — Explanation-Layer Hardening | Complete (Plan 03-01, 2026-04-24) |
 | AI-06 | Phase 3 — Explanation-Layer Hardening | Complete (Plan 03-02, 2026-04-24) |
 | AI-07 | Phase 3 — Explanation-Layer Hardening | Complete (Plan 03-02, 2026-04-24) |
-| AI-08 | Phase 3 — Explanation-Layer Hardening | Pending |
-| AI-09 | Phase 3 — Explanation-Layer Hardening | Pending |
+| AI-08 | Phase 3 — Explanation-Layer Hardening | Complete (Plan 03-01, 2026-04-24) |
+| AI-09 | Phase 3 — Explanation-Layer Hardening | Complete (Plan 03-01, 2026-04-24) |
 | UI-01 | Phase 4 — Real-Time UX | Pending |
 | UI-02 | Phase 4 — Real-Time UX | Pending |
 | UI-03 | Phase 4 — Real-Time UX | Pending |
@@ -191,7 +191,7 @@ Populated 2026-04-23 by `gsd-roadmapper`. Phases defined in `.planning/ROADMAP.m
 | PLAT-09 | Phase 4 — Real-Time UX | Pending |
 | PLAT-10 | Phase 6 — Scope-Parity Closure | Pending |
 | SAFE-01 | Phase 6 — Scope-Parity Closure | Pending |
-| SAFE-02 | Phase 3 — Explanation-Layer Hardening | Pending |
+| SAFE-02 | Phase 3 — Explanation-Layer Hardening | Complete (Plan 03-01, 2026-04-24) |
 | SAFE-03 | Phase 6 — Scope-Parity Closure | Pending |
 | DELV-01 | Phase 6 — Scope-Parity Closure | Pending |
 | DELV-02 | Phase 6 — Scope-Parity Closure | Pending |

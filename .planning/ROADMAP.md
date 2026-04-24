@@ -16,7 +16,7 @@ Granularity is **coarse** (config.json) → target 6 phases with 1–3 plans eac
 
 - [x] **Phase 1: Truth-Layer Correctness** — Indexed variant lookup, transactional ingest with rollback, upload size limit, dual-track schema versioning (app + DuckDB file format). (completed 2026-04-24)
 - [x] **Phase 2: Background-Job Primitive** — Lifespan-owned `anyio` Job Manager replaces `BackgroundTasks`; startup reconciliation of orphaned uploads; raw-upload cleanup on terminal status. (completed 2026-04-24)
-- [ ] **Phase 3: Explanation-Layer Hardening** — Injection-hardened LLM payload (whitelist + `<variant>` delimiter + JSON), fortified system prompt, refusal/forbidden-verb UX, correct LiteLLM Ollama integration.
+- [x] **Phase 3: Explanation-Layer Hardening** — Injection-hardened LLM payload (whitelist + `<variant>` delimiter + JSON), fortified system prompt, refusal/forbidden-verb UX, correct LiteLLM Ollama integration. (completed 2026-04-24)
 - [ ] **Phase 4: Real-Time UX** — SSE progress endpoint, materialized density cache with `upload_id` scoping, polling hardening with `AbortController`, CORS middleware removed, cache-control hygiene.
 - [ ] **Phase 5: Pluggable Annotator Registry + Test Suite** — Module-level `ANNOTATORS` registry with `@register` decorator; pytest + vitest suites covering everything landed in Phases 1–4.
 - [ ] **Phase 6: Scope-Parity Closure** — Broader VCF record support, Prometheus watermark, persistent disclaimer, sample-name masking, Diagnostics surfaces, `/api/health` metadata, structured logging, pinned deps without `pysam`/`vcfpy`, verified clean-checkout run-book.
@@ -117,7 +117,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Truth-Layer Correctness | 4/4 | Complete    | 2026-04-24 |
 | 2. Background-Job Primitive | 2/2 | Complete    | 2026-04-24 |
-| 3. Explanation-Layer Hardening | 2/2 | Awaiting verification | - |
+| 3. Explanation-Layer Hardening | 2/2 | Complete    | 2026-04-24 |
 | 4. Real-Time UX | 0/TBD | Not started | - |
 | 5. Pluggable Annotator Registry + Test Suite | 0/TBD | Not started | - |
 | 6. Scope-Parity Closure | 0/TBD | Not started | - |
