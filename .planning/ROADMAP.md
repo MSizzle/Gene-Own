@@ -82,7 +82,11 @@ Plans:
   3. Clicking a bucket on the symbolic DNA map filters the Finding Cards list to that chromosome region; the map remains symbolic and non-literal (no anatomical rendering).
   4. A transient fetch failure on any polled endpoint leaves the UI intact — no empty list, no wiped diagnostics; the next successful poll restores the live state.
   5. In production, both `/api/*` and the SPA are served same-origin from FastAPI with no CORS middleware loaded; `/api/*` responses carry `Cache-Control: no-store`, `index.html` is `no-store, must-revalidate`, and hashed `assets/*` are immutable.
-**Plans**: TBD (target 3: SSE endpoint + broadcaster + hook; density materialization + `upload_id` scoping + click-filter; polling hardening + CORS removal + cache headers).
+**Plans**: 3 plans
+Plans:
+- [ ] 04-01-PLAN.md — SSE pipeline: events.py broadcaster + endpoint + jobs.py BlockingPortal bridge + useUploadProgress hook + TS types (UploadEvent, UploadProgress, corrupted status) + StatsStrip SSE consumption + sse-starlette dep
+- [ ] 04-02-PLAN.md — Density materialization: density_summary DDL + variant_density rewrite + DELETE+INSERT in transaction + 4 publish() callsites in vcf_parser + focusedChrom state + SymbolicDnaMap click handlers + filter pill
+- [ ] 04-03-PLAN.md — Polling hardening + CORS removal + cache headers: NoStoreApiMiddleware + SpaStaticFiles + events router registration + Promise.allSettled + AbortController per tick + UI-01 protect
 
 ### Phase 5: Pluggable Annotator Registry + Test Suite
 **Goal**: Annotators are discoverable by name via a registry, and a minimum-viable test suite (backend pytest + frontend vitest) covers every hardening decision from Phases 1–3 so regressions are caught, not re-debugged.
@@ -118,7 +122,7 @@ Plans:
 | 1. Truth-Layer Correctness | 4/4 | Complete    | 2026-04-24 |
 | 2. Background-Job Primitive | 2/2 | Complete    | 2026-04-24 |
 | 3. Explanation-Layer Hardening | 2/2 | Complete    | 2026-04-24 |
-| 4. Real-Time UX | 0/TBD | Not started | - |
+| 4. Real-Time UX | 0/3 | Not started | - |
 | 5. Pluggable Annotator Registry + Test Suite | 0/TBD | Not started | - |
 | 6. Scope-Parity Closure | 0/TBD | Not started | - |
 
@@ -151,3 +155,4 @@ Phases 2, 4, 5 follow standard patterns and need no additional research-phase be
 ---
 *Roadmap defined: 2026-04-23 by gsd-roadmapper*
 *Phase 1 plans defined: 2026-04-23 by gsd-plan-phase*
+*Phase 4 plans defined: 2026-04-24 by gsd-plan-phase*
