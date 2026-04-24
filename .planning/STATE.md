@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 2 context gathered
-last_updated: "2026-04-24T03:45:47.030Z"
-last_activity: 2026-04-24 -- Phase 02 execution started
+stopped_at: Phase 2 Plan 01 complete — ready for Plan 02-02
+last_updated: "2026-04-24T03:53:08Z"
+last_activity: 2026-04-24 -- Phase 02 Plan 01 executed (Job Manager skeleton + route swap)
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 6
-  completed_plans: 4
-  percent: 67
+  completed_plans: 5
+  percent: 83
 ---
 
 # Project State
@@ -26,33 +26,32 @@ See: `.planning/PROJECT.md` (updated 2026-04-23)
 ## Current Position
 
 Phase: 02 (Background-Job Primitive) — EXECUTING
-Plan: 1 of 2
-Status: Executing Phase 02
-Last activity: 2026-04-24 -- Phase 02 execution started
+Plan: 2 of 2
+Status: Plan 02-01 complete; Plan 02-02 (reconcile + verify) is next
+Last activity: 2026-04-24 -- Phase 02 Plan 01 executed (Job Manager skeleton + route swap)
 
-Progress: `[███░░░░░░░]` 75% (Phase 1)
+Progress: `[████████░░]` 83%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 7
+- Total plans completed: 8
 - Average duration: ~4 min/plan
-- Total execution time: ~0.2 hours
+- Total execution time: ~0.3 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 1. Truth-Layer Correctness | 3/4 | ~12 min | ~4 min |
-| 2. Background-Job Primitive | 0/TBD | — | — |
+| 1. Truth-Layer Correctness | 4/4 | ~16 min | ~4 min |
+| 2. Background-Job Primitive | 1/2 | ~6.5 min | ~6.5 min |
 | 3. Explanation-Layer Hardening | 0/TBD | — | — |
 | 4. Real-Time UX | 0/TBD | — | — |
 | 5. Annotator Registry + Tests | 0/TBD | — | — |
 | 6. Scope-Parity Closure | 0/TBD | — | — |
-| 1 | 4 | - | - |
 
-**Recent Trend:** No plans completed yet.
+**Recent Trend:** Plan 02-01 completed in 6m 27s with one Rule 1 auto-fix (upload_vcf sync -> async to put submit_ingest_job on the event loop).
 
 *Updated after each plan completion.*
 
@@ -76,6 +75,9 @@ Recent/entering-state decisions affecting current work:
 - **Plan 01-04 D-02:** MAJOR.MINOR compare only via _major_minor() — patch bumps compatible, minor/major bumps not.
 - **Plan 01-04 D-03:** Legacy DB (no schema_meta) seeded once with current duckdb.__version__; logger.warning emitted per exact D-03 wording.
 - **Plan 01-04 deliberate print():** lifespan uses print(str(exc), file=sys.stderr) — single documented CLAUDE.md exception so refuse-to-start message lands above uvicorn traceback.
+- **Plan 02-01 D-07/D-08:** Raw upload delete-on-completed via missing_ok=True + OSError guard (failed unlink logs but does not crash — DuckDB is authoritative). Startup-only sweep_stale_upload_files(); invalid HELIXARCHIVE_UPLOAD_RETENTION_HOURS falls back to default 24h with a warning log (NOT a RuntimeError like _env_int — sweep correctness must not block startup).
+- **Plan 02-01 Pitfall 10:** `_safe_relative` is duplicated into `jobs.py` rather than imported from `vcf_parser.py` — the Truth Layer must not depend on the Job Manager. Phase 6 PLAT-10 will unify.
+- **Plan 02-01 Rule 1 auto-fix:** `upload_vcf` converted from sync `def` to `async def`. FastAPI runs sync handlers in a worker thread via `run_in_threadpool`; anyio's `TaskGroup.start_soon` calls `asyncio.get_running_loop()` which raises RuntimeError in a worker thread. Research gap: 02-RESEARCH.md claimed `submit_ingest_job` was callable from a sync handler but only verified against a standalone anyio script, not through FastAPI's threadpool. Blocking `copy_with_size_cap` is now pushed to a worker thread via `anyio.to_thread.run_sync` so the event loop stays free.
 
 ### Pending Todos
 
@@ -104,6 +106,6 @@ Items carried forward from prior work (catalogued at rebuild start):
 
 ## Session Continuity
 
-Last session: 2026-04-24T02:00:20.015Z
-Stopped at: Phase 2 context gathered
-Resume file: .planning/phases/02-background-job-primitive/02-CONTEXT.md
+Last session: 2026-04-24T03:53:08Z
+Stopped at: Phase 2 Plan 01 complete (Job Manager skeleton + route swap)
+Resume file: .planning/phases/02-background-job-primitive/02-02-PLAN.md

@@ -9,9 +9,9 @@ Milestone scope is a **brownfield fidelity rebuild**. Every v1 requirement below
 
 ### Ingest
 
-- [ ] **INGEST-01**: User can upload a `.vcf` or `.vcf.gz` file via the UI; the server streams it to disk at `app/data/uploads/<upload_id>_<filename>` without loading the whole file into memory.
+- [x] **INGEST-01**: User can upload a `.vcf` or `.vcf.gz` file via the UI; the server streams it to disk at `app/data/uploads/<upload_id>_<filename>` without loading the whole file into memory.
 - [x] **INGEST-02**: The server rejects uploads larger than 2 GB with HTTP 413 and a human-readable `detail` suggesting `.vcf.gz` compression.
-- [ ] **INGEST-03**: Ingest runs outside the request/response cycle via a lifespan-owned `anyio.create_task_group()` Job Manager (`app/core/jobs.py`) — **not** FastAPI `BackgroundTasks`.
+- [x] **INGEST-03**: Ingest runs outside the request/response cycle via a lifespan-owned `anyio.create_task_group()` Job Manager (`app/core/jobs.py`) — **not** FastAPI `BackgroundTasks`.
 - [ ] **INGEST-04**: Ingest of a single file runs inside a single long-lived DuckDB connection wrapped in an explicit `BEGIN` / `COMMIT` transaction. On exception, `ROLLBACK` leaves zero rows for that `upload_id`.
 - [ ] **INGEST-05**: Ingest is idempotent: the Job Manager issues `DELETE FROM variants WHERE upload_id = ?` before streaming so retries never leave duplicate rows.
 - [ ] **INGEST-06**: The VCF parser handles symbolic ALT alleles (`<DEL>`, `<INS>`, `<DUP>`, `<INV>`, breakend `[chr:pos[`/`]chr:pos]` notation) — classified explicitly, not stored as literal strings unmarked.
@@ -20,7 +20,7 @@ Milestone scope is a **brownfield fidelity rebuild**. Every v1 requirement below
 - [ ] **INGEST-09**: The VCF parser coerces INFO values to their declared type from the `##INFO=<ID=…,Type=…>` header registry (Integer / Float / Flag / Character / String).
 - [ ] **INGEST-10**: The VCF parser detects truncated `.vcf.gz` streams (`zlib.error` / `EOFError` during read, or bytes-consumed < 99% of file size at EOF) and marks the upload `failed` with a "file appears truncated" `next_steps` — not silently `completed`.
 - [ ] **INGEST-11**: The parser counts per-outcome QUAL disposition (`numeric`, `missing_dot`, `nan_inf_coerced`, `unparseable`) and surfaces the counters on the Diagnostics screen.
-- [ ] **INGEST-12**: The raw upload file under `app/data/uploads/` is deleted on `status = completed` (the authoritative copy lives in DuckDB). Files for `failed` uploads are retained until a startup TTL cleanup purges them.
+- [x] **INGEST-12**: The raw upload file under `app/data/uploads/` is deleted on `status = completed` (the authoritative copy lives in DuckDB). Files for `failed` uploads are retained until a startup TTL cleanup purges them.
 
 ### Query
 
@@ -144,9 +144,9 @@ Populated 2026-04-23 by `gsd-roadmapper`. Phases defined in `.planning/ROADMAP.m
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| INGEST-01 | Phase 2 — Background-Job Primitive | Pending |
+| INGEST-01 | Phase 2 — Background-Job Primitive | Complete |
 | INGEST-02 | Phase 1 — Truth-Layer Correctness | Complete |
-| INGEST-03 | Phase 2 — Background-Job Primitive | Pending |
+| INGEST-03 | Phase 2 — Background-Job Primitive | Complete |
 | INGEST-04 | Phase 1 — Truth-Layer Correctness | Pending |
 | INGEST-05 | Phase 1 — Truth-Layer Correctness | Pending |
 | INGEST-06 | Phase 6 — Scope-Parity Closure | Pending |
@@ -155,7 +155,7 @@ Populated 2026-04-23 by `gsd-roadmapper`. Phases defined in `.planning/ROADMAP.m
 | INGEST-09 | Phase 6 — Scope-Parity Closure | Pending |
 | INGEST-10 | Phase 6 — Scope-Parity Closure | Pending |
 | INGEST-11 | Phase 6 — Scope-Parity Closure | Pending |
-| INGEST-12 | Phase 2 — Background-Job Primitive | Pending |
+| INGEST-12 | Phase 2 — Background-Job Primitive | Complete |
 | QUERY-01 | Phase 1 — Truth-Layer Correctness | Complete |
 | QUERY-02 | Phase 1 — Truth-Layer Correctness | Complete |
 | QUERY-03 | Phase 1 — Truth-Layer Correctness | Complete |

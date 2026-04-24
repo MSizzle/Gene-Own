@@ -51,7 +51,10 @@ Plans:
   3. Any `completed` upload that somehow has zero variant rows is re-labeled `corrupted` on startup with a clear diagnostic message — the status is never a lie.
   4. After an upload transitions to `completed`, the raw file under `app/data/uploads/` is gone (authoritative copy lives in DuckDB). Files for `failed` uploads are retained until a startup TTL cleanup purges them.
   5. The raw upload is streamed to `app/data/uploads/<upload_id>_<filename>` without loading the whole file into memory.
-**Plans**: TBD (target 2: `jobs.py` + lifespan wiring; reconciliation + uploads cleanup + TTL).
+**Plans**: 2 plans
+Plans:
+- [x] 02-01-PLAN.md — Job Manager skeleton + route swap (jobs.py + _env_float/UPLOAD_RETENTION_HOURS + lifespan wiring + upload_vcf swap to submit_ingest_job)
+- [ ] 02-02-PLAN.md — Startup reconcile + verify (reconcile_orphaned_uploads + verify_completed_uploads + lifespan insertion between initialize_database and sweep)
 
 ### Phase 3: Explanation-Layer Hardening
 **Goal**: The local LLM receives a whitelisted, delimited, JSON-encoded payload it can only read as data — never as instructions — and the UI surfaces refusals / forbidden verbs honestly instead of hiding them.
@@ -110,7 +113,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Truth-Layer Correctness | 4/4 | Complete    | 2026-04-24 |
-| 2. Background-Job Primitive | 0/TBD | Not started | - |
+| 2. Background-Job Primitive | 1/2 | In progress | - |
 | 3. Explanation-Layer Hardening | 0/TBD | Not started | - |
 | 4. Real-Time UX | 0/TBD | Not started | - |
 | 5. Pluggable Annotator Registry + Test Suite | 0/TBD | Not started | - |
