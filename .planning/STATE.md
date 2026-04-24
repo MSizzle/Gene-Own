@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 05 planned (4 plans across 2 waves — ready to execute)
-last_updated: "2026-04-24T14:15:00Z"
-last_activity: 2026-04-24 -- Phase 05 planning complete; research + patterns + validation + 4 plans committed; verification passed
+stopped_at: Completed 05-01-PLAN.md (test infrastructure — requirements-dev.txt, Makefile, vitest config, test-setup)
+last_updated: "2026-04-24T20:58:00Z"
+last_activity: 2026-04-24 -- Plan 05-01 complete; requirements-dev.txt + Makefile + vitest devDeps + vite.config.ts test block + test-setup.ts committed
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 14
-  completed_plans: 8
-  percent: 57
+  completed_plans: 9
+  percent: 64
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: `.planning/PROJECT.md` (updated 2026-04-23)
 
 **Core value:** Deterministic, high-fidelity VCF parsing and reporting first; LLM explanation is additive and never authoritative.
-**Current focus:** Phase 05 — Pluggable Annotator Registry + Test Suite (ready to execute)
+**Current focus:** Phase 05 — Pluggable Annotator Registry + Test Suite (executing — 1/4 plans done)
 
 ## Current Position
 
-Phase: 05 (Pluggable Annotator Registry + Test Suite) — PLANNED (4 plans, 0/4 executed)
+Phase: 05 (Pluggable Annotator Registry + Test Suite) — EXECUTING (4 plans, 1/4 executed)
 Previous phase: 04 (Real-Time UX) — COMPLETE
-Status: 4 plans committed (05-01..05-04); VERIFICATION PASSED; ready for /gsd-execute-phase 5
-Last activity: 2026-04-24 -- Phase 05 research + patterns + validation scaffold + 4 plans landed; auto-advancing to execute-phase
+Status: Plan 05-01 complete (test infra); plans 05-02, 05-03, 05-04 remain
+Last activity: 2026-04-24 -- Plan 05-01 complete; test infrastructure foundation landed (requirements-dev.txt, Makefile, vitest config)
 
-Progress: `[██████░░░░]` 57% of planned plans (8/14 complete)
+Progress: `[██████░░░░]` 64% of planned plans (9/14 complete)
 
 ## Performance Metrics
 
@@ -104,6 +104,8 @@ Recent/entering-state decisions affecting current work:
 - **Plan 04-03 D-17:** NoStoreApiMiddleware registered via add_middleware (outermost) — covers 404s, error handlers, and SSE EventSourceResponse that bypass route-level dependencies.
 - **Plan 04-03 D-18:** SpaStaticFiles uses `response.status_code == 200` guard before setting headers — avoids touching 404 redirect responses from StaticFiles html=True fallback.
 - **Plan 04-03 polling:** AbortError from ctl.abort() treated identically to network failure — rejected allSettled entry whose prior state persists; no console.error needed.
+- **Plan 05-01 — vitest run --passWithNoTests:** `vitest run` (v1.x) exits code 1 on empty test suite. Added `--passWithNoTests` to the npm test script so `make test` exits 0 before plans 05-02/05-03 land test files. Flag is removed from consideration once tests exist (it becomes a no-op).
+- **Plan 05-01 — vitest config merged into vite.config.ts:** Import changed from `"vite"` to `"vitest/config"` per Pitfall 6 — keeps path resolution and plugin config in sync with the test runner; no separate `vitest.config.ts` file needed.
 
 ### Pending Todos
 
@@ -132,8 +134,8 @@ Items carried forward from prior work (catalogued at rebuild start):
 
 ## Session Continuity
 
-Last session: 2026-04-24T13:56:27Z
-Stopped at: Completed 04-03-PLAN.md (CORS removal + cache-control middleware + polling hardening)
-Resume file: .planning/phases/04-real-time-ux/04-03-SUMMARY.md
-Next action (autonomous): `/gsd-plan-phase 5` (Annotator Registry + Tests).
+Last session: 2026-04-24T20:58:00Z
+Stopped at: Completed 05-01-PLAN.md (test infrastructure — requirements-dev.txt, Makefile, vitest devDeps, vite.config.ts test block, test-setup.ts)
+Resume file: .planning/phases/05-pluggable-annotator-registry-test-suite/05-01-SUMMARY.md
+Next action (autonomous): Execute 05-02-PLAN.md (annotator registry + tests/test_annotators_registry.py).
 Next action (manual user follow-up): `/gsd-verify-work 4` for Phase 4 live smoke (browser + uvicorn — confirm SSE progress bar, density click-to-filter, cache headers, polling resilience).

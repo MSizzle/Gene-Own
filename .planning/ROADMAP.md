@@ -100,7 +100,7 @@ Plans:
   5. A new annotator registers by decorator (`@register("name")`) and is reachable via `get_annotator("name")` without edits to `routes.py` or `vcf_parser.py`; duplicate registration fails loudly.
 **Plans**: 4 plans
 Plans:
-- [ ] 05-01-PLAN.md — Wave 1 infrastructure: requirements-dev.txt, Makefile, app/web devDeps + vitest.config merged into vite.config.ts + test-setup.ts (DELV-03, TEST-06)
+- [x] 05-01-PLAN.md — Wave 1 infrastructure: requirements-dev.txt, Makefile, app/web devDeps + vitest.config merged into vite.config.ts + test-setup.ts (DELV-03, TEST-06)
 - [ ] 05-02-PLAN.md — Backend annotator registry: extend app/core/annotators.py with ANNOTATORS dict + register + get_annotator + tests/conftest.py + tests/test_annotators_registry.py (TEST-04)
 - [ ] 05-03-PLAN.md — Backend test coverage: tests/test_parser_edge_cases.py + tests/test_dal.py + tests/test_routes_api.py (TEST-01, TEST-02, TEST-03)
 - [ ] 05-04-PLAN.md — Frontend component extraction + vitest tests: extract SymbolicDnaMap/FindingCards from main.tsx + utils.test.ts + SymbolicDnaMap.test.tsx + FindingCards.test.tsx (TEST-05)
@@ -128,7 +128,7 @@ Plans:
 | 2. Background-Job Primitive | 2/2 | Complete    | 2026-04-24 |
 | 3. Explanation-Layer Hardening | 2/2 | Complete    | 2026-04-24 |
 | 4. Real-Time UX | 3/3 | Complete    | 2026-04-24 |
-| 5. Pluggable Annotator Registry + Test Suite | 0/4 | Not started | - |
+| 5. Pluggable Annotator Registry + Test Suite | 1/4 | In progress | - |
 | 6. Scope-Parity Closure | 0/TBD | Not started | - |
 
 ## Coverage
