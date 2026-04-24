@@ -103,7 +103,7 @@ Plans:
 - [x] 05-01-PLAN.md — Wave 1 infrastructure: requirements-dev.txt, Makefile, app/web devDeps + vitest.config merged into vite.config.ts + test-setup.ts (DELV-03, TEST-06)
 - [x] 05-02-PLAN.md — Backend annotator registry: extend app/core/annotators.py with ANNOTATORS dict + register + get_annotator + tests/conftest.py + tests/test_annotators_registry.py (TEST-04)
 - [x] 05-03-PLAN.md — Backend test coverage: tests/test_parser_edge_cases.py + tests/test_dal.py + tests/test_routes_api.py (TEST-01, TEST-02, TEST-03)
-- [ ] 05-04-PLAN.md — Frontend component extraction + vitest tests: extract SymbolicDnaMap/FindingCards from main.tsx + utils.test.ts + SymbolicDnaMap.test.tsx + FindingCards.test.tsx (TEST-05)
+- [x] 05-04-PLAN.md — Frontend component extraction + vitest tests: extract SymbolicDnaMap/FindingCards from main.tsx + utils.test.ts + SymbolicDnaMap.test.tsx + FindingCards.test.tsx (TEST-05)
 
 ### Phase 6: Scope-Parity Closure
 **Goal**: Every remaining gap between `genown_initial_scope.md` and the as-built code is closed — broader VCF record support, privacy defaults, observability, branding, deps hygiene, and a verified clean-checkout run-book.
@@ -128,7 +128,7 @@ Plans:
 | 2. Background-Job Primitive | 2/2 | Complete    | 2026-04-24 |
 | 3. Explanation-Layer Hardening | 2/2 | Complete    | 2026-04-24 |
 | 4. Real-Time UX | 3/3 | Complete    | 2026-04-24 |
-| 5. Pluggable Annotator Registry + Test Suite | 3/4 | In progress | - |
+| 5. Pluggable Annotator Registry + Test Suite | 4/4 | Complete    | 2026-04-24 |
 | 6. Scope-Parity Closure | 0/TBD | Not started | - |
 
 ## Coverage
