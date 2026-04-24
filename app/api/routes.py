@@ -10,6 +10,7 @@ from app.core.config import RESEARCH_DISCLAIMER, UPLOAD_DIR, ensure_local_storag
 from app.core.database import (
     create_upload,
     get_upload,
+    get_variant,
     list_uploads,
     query_variants,
     storage_stats,
@@ -67,12 +68,16 @@ def variants(
     upload_id: str | None = None,
     high_impact_only: bool = False,
     limit: int = 100,
+    offset: int = 0,
 ) -> dict[str, Any]:
+    if offset < 0:
+        raise HTTPException(status_code=400, detail="offset must be >= 0.")
     return {
         "variants": query_variants(
             upload_id,
             high_impact_only=high_impact_only,
             limit=min(max(limit, 1), 500),
+            offset=offset,
         )
     }
 
@@ -84,12 +89,12 @@ def density(upload_id: str | None = None) -> dict[str, Any]:
 
 @router.post("/variants/{variant_id}/explain")
 def explain(variant_id: str) -> dict[str, Any]:
-    matches = [row for row in query_variants(limit=500) if row["variant_id"] == variant_id]
-    if not matches:
+    row = get_variant(variant_id)
+    if row is None:
         raise HTTPException(status_code=404, detail="Variant not found.")
 
     try:
-        explanation = explain_variant(matches[0])
+        explanation = explain_variant(row)
     except Exception as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
