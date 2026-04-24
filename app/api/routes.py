@@ -1,4 +1,3 @@
-import shutil
 import uuid
 from pathlib import Path
 from typing import Any
@@ -6,7 +5,7 @@ from typing import Any
 from fastapi import APIRouter, BackgroundTasks, File, HTTPException, UploadFile
 
 from app.core.ai import explain_variant, ollama_status
-from app.core.config import RESEARCH_DISCLAIMER, UPLOAD_DIR, ensure_local_storage
+from app.core.config import MAX_UPLOAD_BYTES, RESEARCH_DISCLAIMER, UPLOAD_DIR, ensure_local_storage
 from app.core.database import (
     create_upload,
     get_upload,
@@ -16,8 +15,13 @@ from app.core.database import (
     storage_stats,
     variant_density,
 )
+from app.core.upload import UploadSizeCapExceeded, copy_with_size_cap
 from app.core.vcf_parser import process_vcf_file
 
+_SIZE_CAP_MESSAGE = (
+    "Upload exceeds 2 GB limit. Try compressing with `gzip your.vcf` to produce "
+    "a `.vcf.gz` — gzip typically shrinks VCFs 3–5x."
+)
 
 router = APIRouter()
 
@@ -38,12 +42,17 @@ def upload_vcf(
     if not (file.filename.endswith(".vcf") or file.filename.endswith(".vcf.gz")):
         raise HTTPException(status_code=400, detail="Upload a .vcf or .vcf.gz file.")
 
+    if file.size is not None and file.size > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail=_SIZE_CAP_MESSAGE)
+
     upload_id = str(uuid.uuid4())
     safe_name = Path(file.filename).name
     destination = UPLOAD_DIR / f"{upload_id}_{safe_name}"
 
-    with destination.open("wb") as handle:
-        shutil.copyfileobj(file.file, handle)
+    try:
+        copy_with_size_cap(file.file, destination, MAX_UPLOAD_BYTES)
+    except UploadSizeCapExceeded:
+        raise HTTPException(status_code=413, detail=_SIZE_CAP_MESSAGE)
 
     create_upload(upload_id, safe_name)
     background_tasks.add_task(process_vcf_file, upload_id, destination)
