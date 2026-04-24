@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: "Plan 01-02 complete (commit f465d39). upload.py + MAX_UPLOAD_BYTES foundation ready. Next: 01-03 transactional ingest + routes wiring."
-last_updated: "2026-04-24T01:16:46Z"
+stopped_at: "Plan 01-03 complete (commits f463d44, 54b7526). Transactional VCF ingest + size-cap wiring done. Next: 01-04 schema versioning."
+last_updated: "2026-04-24T01:21:51Z"
 last_activity: 2026-04-24
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 4
-  completed_plans: 2
-  percent: 50
+  completed_plans: 3
+  percent: 75
 ---
 
 # Project State
@@ -30,21 +30,21 @@ Plan: 3 of 4
 Status: Executing
 Last activity: 2026-04-24
 
-Progress: `[██░░░░░░░░]` 50% (Phase 1)
+Progress: `[███░░░░░░░]` 75% (Phase 1)
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 2
-- Average duration: ~5 min/plan
+- Total plans completed: 3
+- Average duration: ~4 min/plan
 - Total execution time: ~0.2 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 1. Truth-Layer Correctness | 2/4 | ~10 min | ~5 min |
+| 1. Truth-Layer Correctness | 3/4 | ~12 min | ~4 min |
 | 2. Background-Job Primitive | 0/TBD | — | — |
 | 3. Explanation-Layer Hardening | 0/TBD | — | — |
 | 4. Real-Time UX | 0/TBD | — | — |
@@ -67,6 +67,10 @@ Recent/entering-state decisions affecting current work:
 - **Pre-Phase 3:** Explanation persistence deferred to V2-AI-01 to keep the "Explanation layer never writes" invariant intact.
 - **Pre-Phase 6:** Gene-symbol search deferred to V2-Q-01 — fallback semantics when VCF lacks `INFO/GENE` need product-scope discussion, not a rebuild fix.
 - **Plan 01-02:** UploadSizeCapExceeded extends Exception (not RuntimeError) — control-flow signal, not a subsystem error. _env_int pattern established for all future integer env-vars in this codebase.
+- **Plan 01-03 D-04:** Single long-lived duckdb.connect() wraps entire file ingest — deliberately NOT via get_connection() CM which closes mid-txn; the only intentional exception to Pattern A.
+- **Plan 01-03 D-05:** DELETE FROM variants WHERE upload_id = ? is first SQL after BEGIN — atomic replace-on-success / restore-on-failure for retries.
+- **Plan 01-03 D-06:** update_upload_status stays on separate short-lived get_connection() — uploads row reflects failed even when variants txn rolls back.
+- **Plan 01-03 D-11/D-13:** Header-check fast-fail + copy_with_size_cap stream-tally; both return HTTP 413 with _SIZE_CAP_MESSAGE naming gzip and .vcf.gz explicitly.
 
 ### Pending Todos
 
@@ -95,6 +99,6 @@ Items carried forward from prior work (catalogued at rebuild start):
 
 ## Session Continuity
 
-Last session: 2026-04-24T01:16:46Z
-Stopped at: Plan 01-02 complete (commit f465d39). MAX_UPLOAD_BYTES + copy_with_size_cap foundation ready. Next: 01-03 transactional ingest + routes size-cap wiring.
+Last session: 2026-04-24T01:21:51Z
+Stopped at: Plan 01-03 complete (commits f463d44, 54b7526). Transactional VCF ingest + size-cap wiring done. Next: 01-04 schema versioning (schema_meta + DatabaseVersionError + main.py lifespan).
 Resume file: None
