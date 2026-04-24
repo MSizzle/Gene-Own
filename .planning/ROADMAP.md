@@ -84,7 +84,7 @@ Plans:
   5. In production, both `/api/*` and the SPA are served same-origin from FastAPI with no CORS middleware loaded; `/api/*` responses carry `Cache-Control: no-store`, `index.html` is `no-store, must-revalidate`, and hashed `assets/*` are immutable.
 **Plans**: 3 plans
 Plans:
-- [ ] 04-01-PLAN.md — SSE pipeline: events.py broadcaster + endpoint + jobs.py BlockingPortal bridge + useUploadProgress hook + TS types (UploadEvent, UploadProgress, corrupted status) + StatsStrip SSE consumption + sse-starlette dep
+- [x] 04-01-PLAN.md — SSE pipeline: events.py broadcaster + endpoint + jobs.py BlockingPortal bridge + useUploadProgress hook + TS types (UploadEvent, UploadProgress, corrupted status) + StatsStrip SSE consumption + sse-starlette dep
 - [ ] 04-02-PLAN.md — Density materialization: density_summary DDL + variant_density rewrite + DELETE+INSERT in transaction + 4 publish() callsites in vcf_parser + focusedChrom state + SymbolicDnaMap click handlers + filter pill
 - [ ] 04-03-PLAN.md — Polling hardening + CORS removal + cache headers: NoStoreApiMiddleware + SpaStaticFiles + events router registration + Promise.allSettled + AbortController per tick + UI-01 protect
 
@@ -122,7 +122,7 @@ Plans:
 | 1. Truth-Layer Correctness | 4/4 | Complete    | 2026-04-24 |
 | 2. Background-Job Primitive | 2/2 | Complete    | 2026-04-24 |
 | 3. Explanation-Layer Hardening | 2/2 | Complete    | 2026-04-24 |
-| 4. Real-Time UX | 0/3 | Not started | - |
+| 4. Real-Time UX | 1/3 | In Progress | - |
 | 5. Pluggable Annotator Registry + Test Suite | 0/TBD | Not started | - |
 | 6. Scope-Parity Closure | 0/TBD | Not started | - |
 

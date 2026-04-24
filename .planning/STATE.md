@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 4 context gathered; ready for /gsd-plan-phase 4
-last_updated: "2026-04-24T09:15:00Z"
-last_activity: 2026-04-24 -- Phase 04 context captured (auto mode; 7 gray areas, 23 sub-decisions)
+stopped_at: Completed 04-01-PLAN.md (SSE pipeline)
+last_updated: "2026-04-24T13:44:54Z"
+last_activity: 2026-04-24 -- Phase 04 Plan 01 complete (SSE broadcaster, BlockingPortal bridge, useUploadProgress hook, StatsStrip ARIA progress bar)
 progress:
   total_phases: 6
   completed_phases: 3
@@ -25,10 +25,10 @@ See: `.planning/PROJECT.md` (updated 2026-04-23)
 
 ## Current Position
 
-Phase: 04 (Real-Time UX) — CONTEXT CAPTURED, ready to plan
+Phase: 04 (Real-Time UX) — IN PROGRESS (1/3 plans complete)
 Previous phase: 03 (Explanation-Layer Hardening) — COMPLETE & VERIFIED
-Status: Phase 4 discuss complete (--auto); auto-advance chain → /gsd-plan-phase 4
-Last activity: 2026-04-24 -- Phase 04 context gathered (7 gray areas, 23 sub-decisions auto-resolved)
+Status: Plan 04-01 complete; ready for 04-02 (density materialization + click-to-filter)
+Last activity: 2026-04-24 -- Plan 04-01 complete — SSE pipeline end-to-end (events.py broadcaster, BlockingPortal bridge, useUploadProgress hook, StatsStrip ARIA progress bar)
 
 Progress: `[████████░░]` 80% of planned plans (Phases 4–6 plan counts still firming up)
 
@@ -93,6 +93,9 @@ Recent/entering-state decisions affecting current work:
 - **Plan 03-02 D-12:** `/api/variants/{id}/explain` is now a pure pass-through — local variable renamed `explanation` → `result` to make the dict-not-string nature explicit; `return result` directly, no rebuild. The previous `return {"explanation": ..., "disclaimer": RESEARCH_DISCLAIMER}` rebuild that double-wrapped Plan 03-01's dict is gone.
 - **Plan 03-02 logging policy:** `logger.warning("Forbidden-verb count=%d in LLM output", len(warnings))` fires on non-empty warnings; `logger.info("LLM refusal detected for variant explain")` fires on refusal. NEITHER logs the payload, variant_id, refusal phrase, or explanation text — genomic data is re-identifying (Pitfall 10).
 - **Plan 03-02 two-commit Task 1 landing:** First executor agent hit usage limit after adding regex/phrases/helpers to `ai.py` but before extending `explain_variant`'s body. Orchestrator finished Task 1 inline (single edit + commit `fc46383`); no half-state was ever committed. Recovery pattern: when an executor runs out of budget mid-task, the orchestrator can complete the task inline without spawning a continuation agent — reliable when the remaining work is well-scoped and the orchestrator has already loaded the plan context.
+- **Plan 04-01 — sse-starlette pin widened to `>=2,<4`:** No cp314 wheel for sse-starlette 2.x; pip installed 3.3.4. API is identical; pin widened to >=2,<4 to avoid broken installs on Python 3.14.
+- **Plan 04-01 — Named SSE events require addEventListener not onmessage:** Backend emits `event: snapshot` / `event: progress` named events. Browser `onmessage` only fires for unnamed default events. Hook uses `addEventListener("snapshot", ...)` and `addEventListener("progress", ...)`.
+- **Plan 04-01 — BlockingPortal outside TaskGroup:** Portal opened before TaskGroup so it outlives ingest threads winding down at shutdown. `events.set_portal(None)` after portal context exit makes `publish()` a safe no-op post-shutdown.
 
 ### Pending Todos
 
