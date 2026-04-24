@@ -2,7 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { Activity, AlertTriangle, Database, Dna, FileUp, RefreshCw, Sparkles } from "lucide-react";
 import { Button } from "./components/ui/button";
-import type { DensityBin, Diagnostics, UploadStatus, Variant } from "./types/api";
+import type { DensityBin, Diagnostics, ExplainResponse, UploadStatus, Variant } from "./types/api";
 import "./styles.css";
 
 const DISCLAIMER = "For Research and Educational Use Only. Not for Clinical or Diagnostic Use.";
@@ -15,7 +15,7 @@ function App() {
   const [diagnostics, setDiagnostics] = React.useState<Diagnostics | null>(null);
   const [selectedUpload, setSelectedUpload] = React.useState<string | undefined>();
   const [uploading, setUploading] = React.useState(false);
-  const [explanations, setExplanations] = React.useState<Record<string, string>>({});
+  const [explanations, setExplanations] = React.useState<Record<string, ExplainResponse | string>>({});
 
   const refresh = React.useCallback(async () => {
     const uploadParams = selectedUpload ? `?upload_id=${selectedUpload}` : "";
@@ -67,7 +67,7 @@ function App() {
     const result = await response.json();
     setExplanations((current) => ({
       ...current,
-      [variantId]: response.ok ? result.explanation : result.detail ?? "Unable to generate explanation."
+      [variantId]: response.ok ? (result as ExplainResponse) : (result.detail ?? "Unable to generate explanation.")
     }));
   }
 
@@ -161,7 +161,7 @@ function Overview({
   diagnostics: Diagnostics | null;
   highImpact: Variant[];
   variants: Variant[];
-  explanations: Record<string, string>;
+  explanations: Record<string, ExplainResponse | string>;
   onExplain: (variantId: string) => void;
 }) {
   return (
@@ -267,7 +267,7 @@ function FindingCards({
   onExplain
 }: {
   variants: Variant[];
-  explanations: Record<string, string>;
+  explanations: Record<string, ExplainResponse | string>;
   onExplain: (variantId: string) => void;
 }) {
   return (
@@ -299,9 +299,47 @@ function FindingCards({
               <Sparkles className="h-4 w-4" aria-hidden />
               Explain Locally
             </Button>
-            {explanations[variant.variant_id] && (
-              <p className="mt-3 rounded-md bg-slate-50 p-3 text-sm leading-6 text-slate-700">{explanations[variant.variant_id]}</p>
-            )}
+            {(() => {
+              const entry = explanations[variant.variant_id];
+              if (!entry) return null;
+              if (typeof entry === "string") {
+                return (
+                  <p className="mt-3 rounded-md bg-slate-50 p-3 text-sm leading-6 text-slate-700">{entry}</p>
+                );
+              }
+              if (entry.refusal && entry.fallback) {
+                return (
+                  <div className="mt-3 rounded-md bg-slate-100 p-3 text-sm text-slate-700">
+                    <p className="font-medium">Model declined — here's the raw variant record.</p>
+                    <dl className="mt-2 grid grid-cols-2 gap-2 text-xs">
+                      <div><dt className="text-muted-foreground">Position</dt><dd>chr{entry.fallback.variant.chrom}:{entry.fallback.variant.pos}</dd></div>
+                      <div><dt className="text-muted-foreground">Change</dt><dd>{entry.fallback.variant.ref} to {entry.fallback.variant.alt}</dd></div>
+                      <div><dt className="text-muted-foreground">Gene</dt><dd>{entry.fallback.variant.gene ?? "n/a"}</dd></div>
+                      <div><dt className="text-muted-foreground">Consequence</dt><dd>{entry.fallback.variant.consequence ?? "n/a"}</dd></div>
+                      <div><dt className="text-muted-foreground">QUAL</dt><dd>{entry.fallback.variant.qual ?? "n/a"}</dd></div>
+                      <div><dt className="text-muted-foreground">Filter</dt><dd>{entry.fallback.variant.filter ?? "n/a"}</dd></div>
+                    </dl>
+                    <details className="mt-3 opacity-70">
+                      <summary className="cursor-pointer text-xs">Show model output</summary>
+                      <p className="mt-2 text-xs leading-6">{entry.explanation}</p>
+                    </details>
+                  </div>
+                );
+              }
+              if (entry.warnings.length > 0) {
+                return (
+                  <>
+                    <div className="mt-3 rounded-md border-l-4 border-amber-500 bg-amber-50 p-3 text-sm text-amber-900">
+                      <strong>Advisory:</strong> This explanation contains language that may imply medical framing ({entry.warnings.map(w => w.verb).join(", ")}). HelixArchive provides research/educational information only, never clinical advice.
+                    </div>
+                    <p className="mt-2 rounded-md bg-slate-50 p-3 text-sm leading-6 text-slate-700">{entry.explanation}</p>
+                  </>
+                );
+              }
+              return (
+                <p className="mt-3 rounded-md bg-slate-50 p-3 text-sm leading-6 text-slate-700">{entry.explanation}</p>
+              );
+            })()}
           </article>
         ))}
         {!variants.length && <p className="rounded-md border border-dashed border-border p-6 text-sm text-muted-foreground">Upload a VCF to see finding cards.</p>}
