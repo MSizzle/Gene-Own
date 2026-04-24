@@ -4,9 +4,10 @@ from contextlib import asynccontextmanager
 
 import uvicorn
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from starlette.datastructures import MutableHeaders
 
+from app.api import events as events_module
 from app.api.routes import router as api_router
 from app.core.database import initialize_database, DatabaseVersionError
 from app.core.jobs import (
@@ -19,6 +20,51 @@ from app.core.jobs import (
 
 ROOT = Path(__file__).parent
 WEB_DIST = ROOT / "app" / "web" / "dist"
+
+
+class NoStoreApiMiddleware:
+    """Sets Cache-Control: no-store on all /api/* responses (REQ PLAT-09, D-17).
+
+    Registered as the outermost middleware so it wraps all routes including SSE,
+    404 responses, and error handlers. Starlette runs middleware in reverse
+    registration order on request, forward on response.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or not scope["path"].startswith("/api/"):
+            await self.app(scope, receive, send)
+            return
+
+        async def _send(message):
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(raw=message.setdefault("headers", []))
+                headers["cache-control"] = "no-store"
+            await send(message)
+
+        await self.app(scope, receive, send=_send)
+
+
+class SpaStaticFiles(StaticFiles):
+    """Per-path Cache-Control for the built SPA (REQ PLAT-09, D-18).
+
+    assets/* (hashed) → immutable (1 year cache safe)
+    index.html + SPA catch-all → no-store, must-revalidate (never serve stale pointer)
+    everything else (favicons, robots.txt) → no-cache (safe default)
+    """
+
+    async def get_response(self, path: str, scope):
+        response = await super().get_response(path, scope)
+        if response.status_code == 200:
+            if path.startswith("assets/"):
+                response.headers["cache-control"] = "public, max-age=31536000, immutable"
+            elif path in ("index.html", "") or path.endswith(".html"):
+                response.headers["cache-control"] = "no-store, must-revalidate"
+            else:
+                response.headers["cache-control"] = "no-cache"
+        return response
 
 
 @asynccontextmanager
@@ -46,18 +92,19 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    # D-17: API cache hygiene — no-store on all /api/* responses (outermost middleware).
+    app.add_middleware(NoStoreApiMiddleware)
 
+    # Route registration order is critical (D-16, D-20):
+    # /api/* routes MUST be registered before the SPA catch-all mount.
     app.include_router(api_router, prefix="/api")
+    # SSE events router from plan 04-01 — registered before mount so it is not shadowed.
+    app.include_router(events_module.router, prefix="/api")
 
     if WEB_DIST.exists():
-        app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")
+        # UI-01: SPA served same-origin at / via SpaStaticFiles (html=True preserves SPA catch-all).
+        # D-20: this satisfies REQ UI-01 without rebuild; Route ordering: /api/* before mount.
+        app.mount("/", SpaStaticFiles(directory=WEB_DIST, html=True), name="web")
 
     return app
 
