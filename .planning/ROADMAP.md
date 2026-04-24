@@ -19,6 +19,7 @@ Granularity is **coarse** (config.json) → target 6 phases with 1–3 plans eac
 - [x] **Phase 3: Explanation-Layer Hardening** — Injection-hardened LLM payload (whitelist + `<variant>` delimiter + JSON), fortified system prompt, refusal/forbidden-verb UX, correct LiteLLM Ollama integration. (completed 2026-04-24)
 - [x] **Phase 4: Real-Time UX** — SSE progress endpoint, materialized density cache with `upload_id` scoping, polling hardening with `AbortController`, CORS middleware removed, cache-control hygiene. (completed 2026-04-24)
 - [ ] **Phase 5: Pluggable Annotator Registry + Test Suite** — Module-level `ANNOTATORS` registry with `@register` decorator; pytest + vitest suites covering everything landed in Phases 1–4.
+- [ ] **Phase 5.1: ESCALATE-5.1 Bug Closure** *(INSERTED)* — Close 4 Phase 1-4 bugs surfaced by Phase 5 tests: INGEST-07 (multi-sample FORMAT dropped), INGEST-11 (QUAL=nan/+inf not coerced), PLAT-05 (`/api/health` missing metadata fields). Flip corresponding `pytest.xfail` markers to passing tests.
 - [ ] **Phase 6: Scope-Parity Closure** — Broader VCF record support, Prometheus watermark, persistent disclaimer, sample-name masking, Diagnostics surfaces, `/api/health` metadata, structured logging, pinned deps without `pysam`/`vcfpy`, verified clean-checkout run-book.
 
 ## Phase Details
@@ -105,6 +106,18 @@ Plans:
 - [x] 05-03-PLAN.md — Backend test coverage: tests/test_parser_edge_cases.py + tests/test_dal.py + tests/test_routes_api.py (TEST-01, TEST-02, TEST-03)
 - [x] 05-04-PLAN.md — Frontend component extraction + vitest tests: extract SymbolicDnaMap/FindingCards from main.tsx + utils.test.ts + SymbolicDnaMap.test.tsx + FindingCards.test.tsx (TEST-05)
 
+### Phase 5.1: ESCALATE-5.1 Bug Closure *(INSERTED)*
+**Goal**: Close the 4 Phase 1-4 implementation bugs that Phase 5 tests surfaced and xfail'd. Flip each `pytest.xfail("ESCALATE-5.1: ...")` marker to a passing test by fixing the underlying implementation.
+**Depends on**: Phase 5 (bugs were discovered by tests landed there; reason strings carry the audit trail).
+**Requirements**: INGEST-07 (partial), INGEST-11 (partial), PLAT-05 (partial) — these REQs remain primarily in Phase 6 scope; 5.1 closes only the specific behaviors that tests already have xfail'd assertions for.
+**Success Criteria** (what must be TRUE):
+  1. `test_multi_sample_format_preserved` passes without xfail — multi-sample FORMAT columns (column 10+) are captured in the variant row's structured payload, not silently dropped (INGEST-07 sliver).
+  2. `test_qual_nan_coerced` and `test_qual_inf_coerced` pass without xfail — `QUAL=nan` / `QUAL=+inf` / `QUAL=-inf` coerce to `None` with the `nan_inf_coerced` counter incremented (INGEST-11 sliver).
+  3. `test_health_metadata_shape` passes without xfail — `GET /api/health` returns `{ok, disclaimer, version, git_sha, started_at, build_id}` (PLAT-05 full closure for this endpoint; other PLAT-05 aspects remain Phase 6).
+  4. No Phase 5 tests regress; `make test` stays green (95 → 99 pass, 4 → 0 xfail).
+  5. Phase 6 scope document updated: any REQ-IDs fully closed by 5.1 removed from Phase 6 plan scope to prevent duplicate work.
+**Plans**: TBD.
+
 ### Phase 6: Scope-Parity Closure
 **Goal**: Every remaining gap between `genown_initial_scope.md` and the as-built code is closed — broader VCF record support, privacy defaults, observability, branding, deps hygiene, and a verified clean-checkout run-book.
 **Depends on**: Phases 1–5 (scope-parity items assume the hardened truth layer, job primitive, explanation layer, real-time UX, and tests are already in place).
@@ -129,6 +142,7 @@ Plans:
 | 3. Explanation-Layer Hardening | 2/2 | Complete    | 2026-04-24 |
 | 4. Real-Time UX | 3/3 | Complete    | 2026-04-24 |
 | 5. Pluggable Annotator Registry + Test Suite | 4/4 | Complete    | 2026-04-24 |
+| 5.1. ESCALATE-5.1 Bug Closure *(INSERTED)* | 0/TBD | Not started | - |
 | 6. Scope-Parity Closure | 0/TBD | Not started | - |
 
 ## Coverage

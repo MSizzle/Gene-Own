@@ -57,6 +57,10 @@ Progress: `[████████░░]` 86% of planned plans (12/14 complet
 
 ## Accumulated Context
 
+### Roadmap Evolution
+
+- 2026-04-24 — Phase 5.1 inserted after Phase 5: ESCALATE-5.1 Bug Closure (URGENT). Closes 4 Phase 1-4 bugs surfaced by Phase 5 tests (INGEST-07 multi-sample FORMAT, INGEST-11 QUAL nan/+inf coercion, PLAT-05 /api/health metadata). xfail markers become passing tests.
+
 ### Decisions
 
 Decisions are logged in `PROJECT.md` → Key Decisions.
