@@ -110,11 +110,11 @@ def explain(variant_id: str) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail="Variant not found.")
 
     try:
-        explanation = explain_variant(row)
+        result = explain_variant(row)
     except Exception as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-    return {"explanation": explanation, "disclaimer": RESEARCH_DISCLAIMER}
+    return result
 
 
 @router.get("/diagnostics")
