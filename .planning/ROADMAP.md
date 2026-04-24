@@ -69,7 +69,7 @@ Plans:
 **Plans**: 2 plans (target met)
 Plans:
 - [x] 03-01-PLAN.md — Payload hardening: build_variant_payload (9-field whitelist + 500-char cap) + 4-rule SYSTEM_PROMPT (FIRST/LAST clarification) + LiteLLM ollama_chat/+timeout=60 + AI-08 architectural invariant + AI-09 temperature comment + CONVENTIONS.md Safety documentation
-- [ ] 03-02-PLAN.md — Output safety + UI: forbidden-verb scan, refusal detection, routes.py pass-through, FindingCards three-way render
+- [x] 03-02-PLAN.md — Output safety + UI: forbidden-verb scan, refusal detection, routes.py pass-through, FindingCards three-way render
 **Research flag**: **Resolved — deferred.** Persisting explanations per-variant is intentionally V2-AI-01 so Phase 3 preserves the "Explanation layer never writes" invariant (SUMMARY.md §Gaps to Resolve #2).
 
 ### Phase 4: Real-Time UX
@@ -117,7 +117,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Truth-Layer Correctness | 4/4 | Complete    | 2026-04-24 |
 | 2. Background-Job Primitive | 2/2 | Complete    | 2026-04-24 |
-| 3. Explanation-Layer Hardening | 1/2 | In progress | - |
+| 3. Explanation-Layer Hardening | 2/2 | Awaiting verification | - |
 | 4. Real-Time UX | 0/TBD | Not started | - |
 | 5. Pluggable Annotator Registry + Test Suite | 0/TBD | Not started | - |
 | 6. Scope-Parity Closure | 0/TBD | Not started | - |

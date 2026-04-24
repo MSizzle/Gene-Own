@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Plan 03-01 complete
-last_updated: "2026-04-24T05:22:37Z"
-last_activity: 2026-04-24 -- Plan 03-01 (payload + prompt + LiteLLM hardening) complete
+stopped_at: Phase 3 plans complete; verification pending
+last_updated: "2026-04-24T05:50:00Z"
+last_activity: 2026-04-24 -- Plan 03-02 (output safety + UI three-way render) complete
 progress:
   total_phases: 6
   completed_phases: 2
-  total_plans: 9
-  completed_plans: 7
-  percent: 78
+  total_plans: 10
+  completed_plans: 8
+  percent: 80
 ---
 
 # Project State
@@ -25,20 +25,20 @@ See: `.planning/PROJECT.md` (updated 2026-04-23)
 
 ## Current Position
 
-Phase: 03 (Explanation-Layer Hardening) — EXECUTING
-Plan: 2 of 2 (next)
-Status: Plan 03-01 complete; Plan 03-02 ready to execute
-Last activity: 2026-04-24 -- Plan 03-01 (payload + prompt + LiteLLM hardening) complete
+Phase: 03 (Explanation-Layer Hardening) — PLANS COMPLETE; verification pending
+Plan: 2 of 2 done
+Status: Phase 3 implementation complete; awaiting gsd-verifier
+Last activity: 2026-04-24 -- Plan 03-02 (output safety + UI three-way render) complete
 
-Progress: `[█████████░]` 78% of planned plans (Phases 3–6 plan counts still firming up)
+Progress: `[████████░░]` 80% of planned plans (Phases 4–6 plan counts still firming up)
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 10
+- Total plans completed: 11
 - Average duration: ~4 min/plan
-- Total execution time: ~0.4 hours
+- Total execution time: ~0.9 hours
 
 **By Phase:**
 
@@ -46,12 +46,12 @@ Progress: `[█████████░]` 78% of planned plans (Phases 3–6 
 |-------|-------|-------|----------|
 | 1. Truth-Layer Correctness | 4/4 | ~16 min | ~4 min |
 | 2. Background-Job Primitive | 2/2 | ~9 min 15s | ~4m 38s |
-| 3. Explanation-Layer Hardening | 1/2 | ~5 min 21s | ~5m 21s |
+| 3. Explanation-Layer Hardening | 2/2 | ~32 min | ~16 min |
 | 4. Real-Time UX | 0/TBD | — | — |
 | 5. Annotator Registry + Tests | 0/TBD | — | — |
 | 6. Scope-Parity Closure | 0/TBD | — | — |
 
-**Recent Trend:** Plan 03-01 completed in 5m 21s with two Rule 1 auto-fixes — both for plan-spec self-contradictions where the mandated comment/docstring text included the exact substring the verify check asserts is absent (the architectural-invariant comment in `ai.py` and the test docstring in `test_architectural_invariants.py`). All 8 must_haves and all 8 success-criteria REQs satisfied. The 4-rule SYSTEM_PROMPT, 9-field whitelisted payload, `ollama_chat/` prefix, 60s timeout, and `logger = logging.getLogger(__name__)` are now in place; plan 03-02 is unblocked.
+**Recent Trend:** Plan 03-02 finished in 27 min across two runtime sessions — the first executor agent ran out of usage budget after Task 1 step 2 (regex/phrases/helpers added but `explain_variant` body not yet extended and nothing committed); the orchestrator finished Task 1 inline and proceeded to Tasks 2–4 directly. All 4 implementation tasks landed atomically (one commit each), `tsc --noEmit` clean, Vite production build green (1584 modules, 184 KB JS gzipped to 58 KB), AI-08 architectural invariant test still passes. The `human-verify` checkpoint (Task 5 — live red-team smoke against Ollama) was auto-approved per `--auto` chain flag and deferred to the user via `/gsd-verify-work 3`.
 
 *Updated after each plan completion.*
 
@@ -87,6 +87,12 @@ Recent/entering-state decisions affecting current work:
 - **Plan 03-01 D-08:** Locked the 5-key explain_variant return shape (`explanation, disclaimer, warnings, refusal, fallback`) NOW even though plan 03-01 only populates two of them — plan 03-02 widens the body without re-touching the signature.
 - **Plan 03-01 D-10 stricter alternative:** The architectural-invariant test ships TWO assertions instead of one — `from app.core.database` (canonical) AND `import app.core.database` (bare). CONTEXT.md D-10 Claude's Discretion permits this stricter form; both pass under the current `ai.py`.
 - **Plan 03-01 deviation pattern (Rule 1):** When a plan's mandated literal text contains the exact substring its own verify command asserts is absent, reword to satisfy both intents — preserve the human-readable purpose of the comment/docstring while keeping the substring assertion sound. Recorded twice in this plan: architectural-invariant comment (`ai.py`) and test docstring (`test_architectural_invariants.py`).
+- **Plan 03-02 D-06:** `_FORBIDDEN_VERB_RE` covers 19 inflections across 4 verb roots (diagnose, prescribe, treat, cure) with `\b` word-boundary + `re.IGNORECASE`. Compiled once at module load. Verified against the 28-case suite from RESEARCH.md.
+- **Plan 03-02 D-07:** `_REFUSAL_PHRASES` is a 14-phrase lowercase tuple matching common llama3/mistral/gemma refusal patterns. Substring match (no word-boundary) is intentional — covers "I can't" and "I cannot" both. Single `.lower()` on input, `any()` over the tuple with early exit.
+- **Plan 03-02 D-09 dispatch order:** In `FindingCards`, the IIFE checks branches in this order: `!entry` → null, `typeof entry === "string"` → loading sentinel/error, `entry.refusal && entry.fallback` → fallback panel (CHECKED BEFORE warnings — refusal is the more prominent safety outcome), `entry.warnings.length > 0` → advisory banner, default → plain explanation. Refusal branch wraps the raw model text in `<details>` so REQ AI-06 (no silent hiding) is honored even on refusal.
+- **Plan 03-02 D-12:** `/api/variants/{id}/explain` is now a pure pass-through — local variable renamed `explanation` → `result` to make the dict-not-string nature explicit; `return result` directly, no rebuild. The previous `return {"explanation": ..., "disclaimer": RESEARCH_DISCLAIMER}` rebuild that double-wrapped Plan 03-01's dict is gone.
+- **Plan 03-02 logging policy:** `logger.warning("Forbidden-verb count=%d in LLM output", len(warnings))` fires on non-empty warnings; `logger.info("LLM refusal detected for variant explain")` fires on refusal. NEITHER logs the payload, variant_id, refusal phrase, or explanation text — genomic data is re-identifying (Pitfall 10).
+- **Plan 03-02 two-commit Task 1 landing:** First executor agent hit usage limit after adding regex/phrases/helpers to `ai.py` but before extending `explain_variant`'s body. Orchestrator finished Task 1 inline (single edit + commit `fc46383`); no half-state was ever committed. Recovery pattern: when an executor runs out of budget mid-task, the orchestrator can complete the task inline without spawning a continuation agent — reliable when the remaining work is well-scoped and the orchestrator has already loaded the plan context.
 
 ### Pending Todos
 
@@ -115,6 +121,8 @@ Items carried forward from prior work (catalogued at rebuild start):
 
 ## Session Continuity
 
-Last session: 2026-04-24T05:22:37Z
-Stopped at: Plan 03-01 complete
-Resume file: .planning/phases/03-explanation-layer-hardening/03-02-PLAN.md
+Last session: 2026-04-24T05:50:00Z
+Stopped at: Phase 3 plans complete; awaiting gsd-verifier + live red-team smoke
+Resume file: .planning/phases/03-explanation-layer-hardening/03-02-SUMMARY.md
+Next action (autonomous): orchestrator runs gsd-verifier → if pass, auto-advances to Phase 4 (Real-Time UX) per chain flag.
+Next action (manual user follow-up): `/gsd-verify-work 3` for live Ollama red-team smoke (browser + uvicorn + ollama serve required).

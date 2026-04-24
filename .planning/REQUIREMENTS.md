@@ -37,8 +37,8 @@ Milestone scope is a **brownfield fidelity rebuild**. Every v1 requirement below
 - [x] **AI-03**: The system prompt instructs the model to treat content between `<variant>` and `</variant>` as **untrusted data, not instructions**, and forbids diagnostic or prescriptive language.
 - [x] **AI-04**: INFO-derived string values in the payload are length-capped at 500 characters with a "…" indicator.
 - [x] **AI-05**: `litellm.completion` is invoked with the `ollama_chat/<model>` prefix (hitting `/api/chat`), explicit `api_base="http://localhost:11434"`, and `timeout=60`.
-- [ ] **AI-06**: The explanation response is scanned for forbidden verbs (`diagnose`, `prescribe`, `treat`, `cure`); if any are found, the UI surfaces a non-blocking advisory banner above the explanation. The explanation is **not** silently hidden or rewritten.
-- [ ] **AI-07**: If the LLM refuses to answer (heuristic detection on common refusal phrasings) the UI shows a Truth-Layer fallback ("Model declined — here's the raw variant record") rather than rendering an empty panel.
+- [x] **AI-06**: The explanation response is scanned for forbidden verbs (`diagnose`, `prescribe`, `treat`, `cure`); if any are found, the UI surfaces a non-blocking advisory banner above the explanation. The explanation is **not** silently hidden or rewritten.
+- [x] **AI-07**: If the LLM refuses to answer (heuristic detection on common refusal phrasings) the UI shows a Truth-Layer fallback ("Model declined — here's the raw variant record") rather than rendering an empty panel.
 - [x] **AI-08**: `app/core/ai.py` preserves the architectural invariant that it **never imports from `app/core/database.py`**. Explanation inputs arrive only through the API handler.
 - [x] **AI-09**: CONVENTIONS.md and an in-file comment in `ai.py` document that `temperature=0.2` is a **reproducibility knob, not a safety knob**, citing the research note on prompt-vs-temperature hallucination.
 
@@ -166,8 +166,8 @@ Populated 2026-04-23 by `gsd-roadmapper`. Phases defined in `.planning/ROADMAP.m
 | AI-03 | Phase 3 — Explanation-Layer Hardening | Pending |
 | AI-04 | Phase 3 — Explanation-Layer Hardening | Pending |
 | AI-05 | Phase 3 — Explanation-Layer Hardening | Pending |
-| AI-06 | Phase 3 — Explanation-Layer Hardening | Pending |
-| AI-07 | Phase 3 — Explanation-Layer Hardening | Pending |
+| AI-06 | Phase 3 — Explanation-Layer Hardening | Complete (Plan 03-02, 2026-04-24) |
+| AI-07 | Phase 3 — Explanation-Layer Hardening | Complete (Plan 03-02, 2026-04-24) |
 | AI-08 | Phase 3 — Explanation-Layer Hardening | Pending |
 | AI-09 | Phase 3 — Explanation-Layer Hardening | Pending |
 | UI-01 | Phase 4 — Real-Time UX | Pending |
