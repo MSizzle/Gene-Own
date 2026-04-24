@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 05-02-PLAN.md (annotator registry — ANNOTATORS dict, register decorator, get_annotator factory, TEST-04 suite, conftest.py isolation)
-last_updated: "2026-04-24T21:06:00Z"
-last_activity: 2026-04-24 -- Plan 05-02 complete; annotators.py registry + tests/test_annotators_registry.py (7 tests) + tests/conftest.py autouse reset fixture committed
+stopped_at: Completed 05-03-PLAN.md (backend test suite — test_parser_edge_cases.py + test_dal.py + test_routes_api.py; 4 ESCALATE-5.1 xfails logged)
+last_updated: "2026-04-24T21:15:13Z"
+last_activity: 2026-04-24 -- Plan 05-03 complete; tests/test_parser_edge_cases.py (8 tests, 5 pass, 3 xfail) + tests/test_dal.py (5 pass) + tests/test_routes_api.py (6 tests, 5 pass, 1 xfail) committed; 95 total, 4 xfail ESCALATE-5.1
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 14
-  completed_plans: 10
-  percent: 71
+  completed_plans: 11
+  percent: 79
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: `.planning/PROJECT.md` (updated 2026-04-23)
 
 **Core value:** Deterministic, high-fidelity VCF parsing and reporting first; LLM explanation is additive and never authoritative.
-**Current focus:** Phase 05 — Pluggable Annotator Registry + Test Suite (executing — 2/4 plans done)
+**Current focus:** Phase 05 — Pluggable Annotator Registry + Test Suite (executing — 3/4 plans done)
 
 ## Current Position
 
-Phase: 05 (Pluggable Annotator Registry + Test Suite) — EXECUTING (4 plans, 2/4 executed)
+Phase: 05 (Pluggable Annotator Registry + Test Suite) — EXECUTING (4 plans, 3/4 executed)
 Previous phase: 04 (Real-Time UX) — COMPLETE
-Status: Plans 05-01 and 05-02 complete; plans 05-03, 05-04 remain
-Last activity: 2026-04-24 -- Plan 05-02 complete; annotator registry (ANNOTATORS dict, register decorator, get_annotator factory) + 7-test TEST-04 suite + conftest.py autouse isolation fixture
+Status: Plans 05-01, 05-02, 05-03 complete; plan 05-04 remains
+Last activity: 2026-04-24 -- Plan 05-03 complete; backend test suite (TEST-01/02/03) landed; 95 tests total (4 xfail with ESCALATE-5.1 audit trail for Phase 5.1 scoping)
 
-Progress: `[██████░░░░]` 64% of planned plans (9/14 complete)
+Progress: `[███████░░░]` 79% of planned plans (11/14 complete)
 
 ## Performance Metrics
 
@@ -48,7 +48,7 @@ Progress: `[██████░░░░]` 64% of planned plans (9/14 complete
 | 2. Background-Job Primitive | 2/2 | ~9 min 15s | ~4m 38s |
 | 3. Explanation-Layer Hardening | 2/2 | ~32 min | ~16 min |
 | 4. Real-Time UX | 0/TBD | — | — |
-| 5. Annotator Registry + Tests | 0/TBD | — | — |
+| 5. Annotator Registry + Tests | 3/4 | ~11 min | ~3m 40s |
 | 6. Scope-Parity Closure | 0/TBD | — | — |
 
 **Recent Trend:** Plan 03-02 finished in 27 min across two runtime sessions — the first executor agent ran out of usage budget after Task 1 step 2 (regex/phrases/helpers added but `explain_variant` body not yet extended and nothing committed); the orchestrator finished Task 1 inline and proceeded to Tasks 2–4 directly. All 4 implementation tasks landed atomically (one commit each), `tsc --noEmit` clean, Vite production build green (1584 modules, 184 KB JS gzipped to 58 KB), AI-08 architectural invariant test still passes. The `human-verify` checkpoint (Task 5 — live red-team smoke against Ollama) was auto-approved per `--auto` chain flag and deferred to the user via `/gsd-verify-work 3`.
@@ -110,6 +110,10 @@ Recent/entering-state decisions affecting current work:
 - **Plan 05-02 D-02:** `register()` raises `ValueError("Annotator already registered: {name}")` on duplicate — fail-loud, no silent overwrite.
 - **Plan 05-02 D-04:** `get_annotator()` raises `KeyError(f"Unknown annotator: {name!r}. Known: {known}")` — explicit over silent-None.
 - **Plan 05-02 conftest.py isolation:** `importlib.reload()` in autouse fixture re-executes module-level `@register("default")` so each test starts with a clean one-entry registry (Pitfall 1 mitigation, T-05-05 threat).
+- **Plan 05-03 mock namespace:** `app.api.routes.copy_with_size_cap` and `app.api.routes.get_variant` — routes.py uses `from app.core.X import Y` so mocks must target the bound name in `app.api.routes`, not the source module. Standard Python mock convention.
+- **Plan 05-03 litellm mock path:** `litellm.completion` (package root) — `ai.py` does a lazy `import litellm` inside `explain_variant`'s body; patching the package-level name intercepts the call correctly.
+- **Plan 05-03 DAL source inspection:** BEGIN/ROLLBACK assertions target `vcf_parser.py` (not `database.py`) — the ingest transaction is managed in `process_vcf_file`, not in the DAL module.
+- **Plan 05-03 ESCALATE-5.1 bugs found:** INGEST-07 (multi-sample FORMAT silently dropped), INGEST-11 (QUAL=nan → float nan, QUAL=inf → float inf), PLAT-05 (health missing version/git_sha/started_at/build_id). All escalated via pytest.xfail — NOT fixed inline per D-07.
 
 ### Pending Todos
 
@@ -118,6 +122,7 @@ None yet.
 ### Blockers/Concerns
 
 - **Phase 1 research flag — DuckDB migration policy: RESOLVED 2026-04-23** via `/gsd-discuss-phase 1 --auto`. Decision D-01: refuse-to-start with export instructions on any `MAJOR.MINOR` mismatch; never auto-rename. D-03 seeds `schema_meta` on the existing legacy DB one time. See `.planning/phases/01-truth-layer-correctness/01-CONTEXT.md`.
+- **Phase 5.1 candidate bugs (from 05-03 xfail audit):** INGEST-07 (multi-sample FORMAT), INGEST-11 (QUAL nan/inf coercion), PLAT-05 (health metadata). Consider `/gsd-insert-phase 5.1` before Phase 6 to fix these regressions against the test suite.
 
 ## Deferred Items
 
@@ -138,8 +143,8 @@ Items carried forward from prior work (catalogued at rebuild start):
 
 ## Session Continuity
 
-Last session: 2026-04-24T21:06:00Z
-Stopped at: Completed 05-02-PLAN.md (annotator registry — ANNOTATORS dict, register decorator, get_annotator factory, TEST-04 suite, conftest.py isolation)
-Resume file: .planning/phases/05-pluggable-annotator-registry-test-suite/05-02-SUMMARY.md
-Next action (autonomous): Execute 05-03-PLAN.md (backend test coverage — test_parser_edge_cases.py, test_dal.py, test_routes_api.py).
-Next action (manual user follow-up): `/gsd-verify-work 4` for Phase 4 live smoke (browser + uvicorn — confirm SSE progress bar, density click-to-filter, cache headers, polling resilience).
+Last session: 2026-04-24T21:15:13Z
+Stopped at: Completed 05-03-PLAN.md (backend test suite — test_parser_edge_cases.py + test_dal.py + test_routes_api.py; 4 ESCALATE-5.1 xfails for INGEST-07, INGEST-11, PLAT-05)
+Resume file: .planning/phases/05-pluggable-annotator-registry-test-suite/05-03-SUMMARY.md
+Next action (autonomous): Execute 05-04-PLAN.md (frontend vitest — component extraction SymbolicDnaMap/FindingCards + utils.test.ts + component tests).
+Next action (manual user follow-up): Consider `/gsd-insert-phase 5.1` to scope INGEST-07 + INGEST-11 + PLAT-05 fixes before Phase 6.
