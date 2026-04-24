@@ -6,6 +6,7 @@ from pathlib import Path
 import anyio
 import anyio.abc
 
+from app.api import events
 from app.core.config import DATA_DIR, UPLOAD_DIR, UPLOAD_RETENTION_HOURS
 from app.core.database import get_connection
 from app.core.vcf_parser import process_vcf_file
@@ -26,13 +27,16 @@ def _safe_relative(p: Path) -> str:
 @asynccontextmanager
 async def job_lifespan(app):
     global _task_group
-    async with anyio.create_task_group() as tg:
-        _task_group = tg
-        try:
-            yield
-        finally:
-            _task_group = None
-        # TaskGroup's __aexit__ has already waited for all in-flight tasks here.
+    async with anyio.from_thread.BlockingPortal() as portal:
+        events.set_portal(portal)
+        async with anyio.create_task_group() as tg:
+            _task_group = tg
+            try:
+                yield
+            finally:
+                _task_group = None
+            # TaskGroup's __aexit__ has already waited for all in-flight tasks here.
+        events.set_portal(None)  # clear after portal closes
 
 
 def submit_ingest_job(upload_id: str, path: Path) -> None:
