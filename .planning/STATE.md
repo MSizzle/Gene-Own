@@ -11,8 +11,8 @@ See: `.planning/PROJECT.md` (updated 2026-04-23)
 
 Phase: 1 of 6 (Truth-Layer Correctness)
 Plan: 0 of TBD in current phase
-Status: Ready to plan
-Last activity: 2026-04-23 — ROADMAP.md created by gsd-roadmapper; 60/60 v1 requirements mapped with zero orphans.
+Status: Context captured — ready for `/gsd-plan-phase 1`
+Last activity: 2026-04-23 — Phase 1 CONTEXT.md gathered via `/gsd-discuss-phase 1 --auto`; DuckDB migration-policy research flag resolved (D-01: refuse-to-start with export instructions).
 
 Progress: `[░░░░░░░░░░]` 0%
 
@@ -56,7 +56,7 @@ None yet.
 
 ### Blockers/Concerns
 
-- **Phase 1 research flag — DuckDB migration policy:** refuse-to-start-with-export-instructions vs. auto-rename-`.bak-<ts>`-and-recreate must be resolved during `/gsd-plan-phase 1`. Research recommendation pending (SUMMARY.md §Gaps to Resolve #1).
+- **Phase 1 research flag — DuckDB migration policy: RESOLVED 2026-04-23** via `/gsd-discuss-phase 1 --auto`. Decision D-01: refuse-to-start with export instructions on any `MAJOR.MINOR` mismatch; never auto-rename. D-03 seeds `schema_meta` on the existing legacy DB one time. See `.planning/phases/01-truth-layer-correctness/01-CONTEXT.md`.
 
 ## Deferred Items
 
@@ -77,6 +77,6 @@ Items carried forward from prior work (catalogued at rebuild start):
 
 ## Session Continuity
 
-Last session: 2026-04-23 — roadmapping
-Stopped at: ROADMAP.md + STATE.md written; REQUIREMENTS.md traceability populated. Awaiting `/gsd-plan-phase 1`.
-Resume file: None
+Last session: 2026-04-23 — `/gsd-discuss-phase 1 --auto`
+Stopped at: Phase 1 CONTEXT.md + DISCUSSION-LOG.md written (commit `a5221cb`). DuckDB migration-policy flag resolved. Awaiting `/gsd-plan-phase 1`.
+Resume file: `.planning/phases/01-truth-layer-correctness/01-CONTEXT.md`
