@@ -140,17 +140,87 @@ Deferred to v1.1+. Tracked but not in this rebuild's roadmap.
 
 ## Traceability
 
-Populated during roadmap creation (gsd-roadmapper).
+Populated 2026-04-23 by `gsd-roadmapper`. Phases defined in `.planning/ROADMAP.md`.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| (All v1 REQ-IDs — TBD by roadmapper) | — | Pending |
+| INGEST-01 | Phase 2 — Background-Job Primitive | Pending |
+| INGEST-02 | Phase 1 — Truth-Layer Correctness | Pending |
+| INGEST-03 | Phase 2 — Background-Job Primitive | Pending |
+| INGEST-04 | Phase 1 — Truth-Layer Correctness | Pending |
+| INGEST-05 | Phase 1 — Truth-Layer Correctness | Pending |
+| INGEST-06 | Phase 6 — Scope-Parity Closure | Pending |
+| INGEST-07 | Phase 6 — Scope-Parity Closure | Pending |
+| INGEST-08 | Phase 6 — Scope-Parity Closure | Pending |
+| INGEST-09 | Phase 6 — Scope-Parity Closure | Pending |
+| INGEST-10 | Phase 6 — Scope-Parity Closure | Pending |
+| INGEST-11 | Phase 6 — Scope-Parity Closure | Pending |
+| INGEST-12 | Phase 2 — Background-Job Primitive | Pending |
+| QUERY-01 | Phase 1 — Truth-Layer Correctness | Pending |
+| QUERY-02 | Phase 1 — Truth-Layer Correctness | Pending |
+| QUERY-03 | Phase 1 — Truth-Layer Correctness | Pending |
+| QUERY-04 | Phase 4 — Real-Time UX | Pending |
+| QUERY-05 | Phase 4 — Real-Time UX | Pending |
+| AI-01 | Phase 3 — Explanation-Layer Hardening | Pending |
+| AI-02 | Phase 3 — Explanation-Layer Hardening | Pending |
+| AI-03 | Phase 3 — Explanation-Layer Hardening | Pending |
+| AI-04 | Phase 3 — Explanation-Layer Hardening | Pending |
+| AI-05 | Phase 3 — Explanation-Layer Hardening | Pending |
+| AI-06 | Phase 3 — Explanation-Layer Hardening | Pending |
+| AI-07 | Phase 3 — Explanation-Layer Hardening | Pending |
+| AI-08 | Phase 3 — Explanation-Layer Hardening | Pending |
+| AI-09 | Phase 3 — Explanation-Layer Hardening | Pending |
+| UI-01 | Phase 4 — Real-Time UX | Pending |
+| UI-02 | Phase 4 — Real-Time UX | Pending |
+| UI-03 | Phase 4 — Real-Time UX | Pending |
+| UI-04 | Phase 4 — Real-Time UX | Pending |
+| UI-05 | Phase 4 — Real-Time UX | Pending |
+| UI-06 | Phase 6 — Scope-Parity Closure | Pending |
+| UI-07 | Phase 6 — Scope-Parity Closure | Pending |
+| UI-08 | Phase 6 — Scope-Parity Closure | Pending |
+| UI-09 | Phase 6 — Scope-Parity Closure | Pending |
+| UI-10 | Phase 6 — Scope-Parity Closure | Pending |
+| PLAT-01 | Phase 1 — Truth-Layer Correctness | Pending |
+| PLAT-02 | Phase 1 — Truth-Layer Correctness | Pending |
+| PLAT-03 | Phase 2 — Background-Job Primitive | Pending |
+| PLAT-04 | Phase 2 — Background-Job Primitive | Pending |
+| PLAT-05 | Phase 6 — Scope-Parity Closure | Pending |
+| PLAT-06 | Phase 6 — Scope-Parity Closure | Pending |
+| PLAT-07 | Phase 6 — Scope-Parity Closure | Pending |
+| PLAT-08 | Phase 4 — Real-Time UX | Pending |
+| PLAT-09 | Phase 4 — Real-Time UX | Pending |
+| PLAT-10 | Phase 6 — Scope-Parity Closure | Pending |
+| SAFE-01 | Phase 6 — Scope-Parity Closure | Pending |
+| SAFE-02 | Phase 3 — Explanation-Layer Hardening | Pending |
+| SAFE-03 | Phase 6 — Scope-Parity Closure | Pending |
+| DELV-01 | Phase 6 — Scope-Parity Closure | Pending |
+| DELV-02 | Phase 6 — Scope-Parity Closure | Pending |
+| DELV-03 | Phase 5 — Annotator Registry + Tests | Pending |
+| DELV-04 | Phase 6 — Scope-Parity Closure | Pending |
+| DELV-05 | Phase 6 — Scope-Parity Closure | Pending |
+| TEST-01 | Phase 5 — Annotator Registry + Tests | Pending |
+| TEST-02 | Phase 5 — Annotator Registry + Tests | Pending |
+| TEST-03 | Phase 5 — Annotator Registry + Tests | Pending |
+| TEST-04 | Phase 5 — Annotator Registry + Tests | Pending |
+| TEST-05 | Phase 5 — Annotator Registry + Tests | Pending |
+| TEST-06 | Phase 5 — Annotator Registry + Tests | Pending |
 
 **Coverage:**
-- v1 requirements: 52 total (12 INGEST, 5 QUERY, 9 AI, 10 UI, 10 PLAT, 3 SAFE, 5 DELV, 6 TEST)
-- Mapped to phases: 0 (pending roadmap)
-- Unmapped: 52 ⚠️ (to be closed by gsd-roadmapper)
+- v1 requirements: 60 total (12 INGEST, 5 QUERY, 9 AI, 10 UI, 10 PLAT, 3 SAFE, 5 DELV, 6 TEST). *(Note: the earlier "52" total in this file was an arithmetic error; actual catalog holds 60 distinct REQ-IDs and `gsd-roadmapper` mapped every one.)*
+- Mapped to phases: **60 / Unmapped: 0 ✓**
+
+**Distribution by phase:**
+
+| Phase | Count | Requirements |
+|-------|-------|--------------|
+| Phase 1 — Truth-Layer Correctness | 8 | INGEST-02, INGEST-04, INGEST-05, QUERY-01, QUERY-02, QUERY-03, PLAT-01, PLAT-02 |
+| Phase 2 — Background-Job Primitive | 5 | INGEST-01, INGEST-03, INGEST-12, PLAT-03, PLAT-04 |
+| Phase 3 — Explanation-Layer Hardening | 10 | AI-01, AI-02, AI-03, AI-04, AI-05, AI-06, AI-07, AI-08, AI-09, SAFE-02 |
+| Phase 4 — Real-Time UX | 9 | QUERY-04, QUERY-05, UI-01, UI-02, UI-03, UI-04, UI-05, PLAT-08, PLAT-09 |
+| Phase 5 — Annotator Registry + Tests | 7 | DELV-03, TEST-01, TEST-02, TEST-03, TEST-04, TEST-05, TEST-06 |
+| Phase 6 — Scope-Parity Closure | 21 | INGEST-06, INGEST-07, INGEST-08, INGEST-09, INGEST-10, INGEST-11, UI-06, UI-07, UI-08, UI-09, UI-10, PLAT-05, PLAT-06, PLAT-07, PLAT-10, SAFE-01, SAFE-03, DELV-01, DELV-02, DELV-04, DELV-05 |
+| **Total** | **60** | |
 
 ---
 *Requirements defined: 2026-04-23*
-*Last updated: 2026-04-23 after initial definition*
+*Last updated: 2026-04-23 — Traceability populated by gsd-roadmapper (60/60 mapped, 0 unmapped).*
