@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 04-01-PLAN.md (SSE pipeline)
-last_updated: "2026-04-24T13:44:54Z"
-last_activity: 2026-04-24 -- Phase 04 Plan 01 complete (SSE broadcaster, BlockingPortal bridge, useUploadProgress hook, StatsStrip ARIA progress bar)
+stopped_at: Completed 04-02-PLAN.md (density materialization + click-to-filter)
+last_updated: "2026-04-24T13:51:00Z"
+last_activity: 2026-04-24 -- Phase 04 Plan 02 complete (density_summary DDL, variant_density O(bins) rewrite, 4 publish callsites, focusedChrom click-to-filter + filter pill)
 progress:
   total_phases: 6
   completed_phases: 3
@@ -25,10 +25,10 @@ See: `.planning/PROJECT.md` (updated 2026-04-23)
 
 ## Current Position
 
-Phase: 04 (Real-Time UX) — IN PROGRESS (1/3 plans complete)
+Phase: 04 (Real-Time UX) — IN PROGRESS (2/3 plans complete)
 Previous phase: 03 (Explanation-Layer Hardening) — COMPLETE & VERIFIED
-Status: Plan 04-01 complete; ready for 04-02 (density materialization + click-to-filter)
-Last activity: 2026-04-24 -- Plan 04-01 complete — SSE pipeline end-to-end (events.py broadcaster, BlockingPortal bridge, useUploadProgress hook, StatsStrip ARIA progress bar)
+Status: Plan 04-02 complete; ready for 04-03 (polling hardening + CORS removal + cache headers)
+Last activity: 2026-04-24 -- Plan 04-02 complete — density_summary DDL, variant_density O(bins) rewrite, 4 SSE publish callsites in process_vcf_file, focusedChrom click-to-filter + amber filter pill
 
 Progress: `[████████░░]` 80% of planned plans (Phases 4–6 plan counts still firming up)
 
@@ -96,6 +96,10 @@ Recent/entering-state decisions affecting current work:
 - **Plan 04-01 — sse-starlette pin widened to `>=2,<4`:** No cp314 wheel for sse-starlette 2.x; pip installed 3.3.4. API is identical; pin widened to >=2,<4 to avoid broken installs on Python 3.14.
 - **Plan 04-01 — Named SSE events require addEventListener not onmessage:** Backend emits `event: snapshot` / `event: progress` named events. Browser `onmessage` only fires for unnamed default events. Hook uses `addEventListener("snapshot", ...)` and `addEventListener("progress", ...)`.
 - **Plan 04-01 — BlockingPortal outside TaskGroup:** Portal opened before TaskGroup so it outlives ingest threads winding down at shutdown. `events.set_portal(None)` after portal context exit makes `publish()` a safe no-op post-shutdown.
+- **Plan 04-02 D-12:** density_summary DELETE+INSERT runs inside the same long-lived duckdb.connect() transaction as variants — ROLLBACK undoes both tables atomically; idempotent on retry (pairs with D-05 DELETE FROM variants).
+- **Plan 04-02 D-11 lazy import:** `from app.api.events import publish` is lazy-imported inside `process_vcf_file` body — Truth Layer does not hard-depend on API layer at module import time.
+- **Plan 04-02 — corrupted not published:** `corrupted` status is set by `verify_completed_uploads()` at startup before any SSE subscribers exist; no publish callsite needed in `process_vcf_file`.
+- **Plan 04-02 — variant_density rewrite:** Response shape byte-identical (chrom, megabase_bin, count); no TS type changes. `upload_id=None` path SUMs across uploads; `upload_id=X` path filters. Both parametrized (T-04-02-01 mitigated).
 
 ### Pending Todos
 
@@ -124,8 +128,8 @@ Items carried forward from prior work (catalogued at rebuild start):
 
 ## Session Continuity
 
-Last session: 2026-04-24T09:15:00Z
-Stopped at: Phase 4 context captured; chain ready to advance to planning
-Resume file: .planning/phases/04-real-time-ux/04-CONTEXT.md
-Next action (autonomous): `/gsd-plan-phase 4 --auto` (target 3 plans: SSE pipeline; density materialization + click-to-filter; polling hardening + CORS removal + cache headers).
+Last session: 2026-04-24T13:51:00Z
+Stopped at: Completed 04-02-PLAN.md (density materialization + click-to-filter)
+Resume file: .planning/phases/04-real-time-ux/04-02-SUMMARY.md
+Next action (autonomous): `/gsd-execute-phase 4 --plan 04-03` (polling hardening + CORS removal + cache headers).
 Next action (manual user follow-up): `/gsd-verify-work 3` for live Ollama red-team smoke (browser + uvicorn + ollama serve required) — confirms Phase 3 SC #1 (adversarial INFO inert) and SC #3 (refusal fallback live render).
