@@ -182,11 +182,28 @@ def get_upload(upload_id: str) -> dict[str, Any] | None:
         return rows[0] if rows else None
 
 
+def get_variant(variant_id: str) -> dict[str, Any] | None:
+    with get_connection() as con:
+        result = con.execute(
+            """
+            SELECT variant_id, upload_id, chrom, pos, record_id, ref, alt, qual, filter,
+                   gene, impact, is_high_impact, info_json
+            FROM variants
+            WHERE variant_id = ?
+            LIMIT 1
+            """,
+            [variant_id],
+        )
+        rows = rows_to_dicts(result)
+        return rows[0] if rows else None
+
+
 def query_variants(
     upload_id: str | None = None,
     *,
     high_impact_only: bool = False,
     limit: int = 100,
+    offset: int = 0,
 ) -> list[dict[str, Any]]:
     filters: list[str] = []
     params: list[Any] = []
@@ -197,6 +214,7 @@ def query_variants(
         filters.append("is_high_impact = true")
     where = f"WHERE {' AND '.join(filters)}" if filters else ""
     params.append(limit)
+    params.append(offset)
 
     with get_connection() as con:
         result = con.execute(
@@ -205,8 +223,8 @@ def query_variants(
                    gene, impact, is_high_impact, info_json
             FROM variants
             {where}
-            ORDER BY is_high_impact DESC, qual DESC NULLS LAST, chrom, pos
-            LIMIT ?
+            ORDER BY is_high_impact DESC, qual DESC NULLS LAST, chrom, pos, variant_id ASC
+            LIMIT ? OFFSET ?
             """,
             params,
         )
