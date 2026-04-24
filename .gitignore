@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+app/data/*.duckdb
+app/data/*.duckdb.wal
+app/data/uploads/*
+app/web/node_modules/
+app/web/dist/

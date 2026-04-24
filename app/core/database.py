@@ -1,0 +1,253 @@
+import json
+from contextlib import contextmanager
+from typing import Any, Iterator
+
+import duckdb
+
+from app.core.config import DB_PATH, ensure_local_storage
+
+
+def rows_to_dicts(con: duckdb.DuckDBPyConnection) -> list[dict[str, Any]]:
+    columns = [item[0] for item in con.description]
+    return [dict(zip(columns, row, strict=False)) for row in con.fetchall()]
+
+
+@contextmanager
+def get_connection() -> Iterator[duckdb.DuckDBPyConnection]:
+    ensure_local_storage()
+    con = duckdb.connect(str(DB_PATH))
+    try:
+        yield con
+    finally:
+        con.close()
+
+
+def initialize_database() -> None:
+    ensure_local_storage()
+    with get_connection() as con:
+        con.execute(
+            """
+            CREATE TABLE IF NOT EXISTS uploads (
+                upload_id VARCHAR PRIMARY KEY,
+                filename VARCHAR NOT NULL,
+                status VARCHAR NOT NULL,
+                total_variants BIGINT DEFAULT 0,
+                processed_variants BIGINT DEFAULT 0,
+                high_impact_variants BIGINT DEFAULT 0,
+                error_message VARCHAR,
+                next_steps VARCHAR,
+                created_at TIMESTAMP DEFAULT now(),
+                completed_at TIMESTAMP
+            )
+            """
+        )
+        con.execute(
+            """
+            CREATE TABLE IF NOT EXISTS variants (
+                variant_id VARCHAR PRIMARY KEY,
+                upload_id VARCHAR NOT NULL,
+                chrom VARCHAR NOT NULL,
+                pos BIGINT NOT NULL,
+                record_id VARCHAR,
+                ref VARCHAR NOT NULL,
+                alt VARCHAR NOT NULL,
+                qual DOUBLE,
+                filter VARCHAR,
+                gene VARCHAR,
+                impact VARCHAR,
+                is_high_impact BOOLEAN NOT NULL,
+                info_json JSON,
+                created_at TIMESTAMP DEFAULT now()
+            )
+            """
+        )
+        con.execute(
+            """
+            CREATE INDEX IF NOT EXISTS variants_upload_idx
+            ON variants(upload_id)
+            """
+        )
+
+
+def create_upload(upload_id: str, filename: str) -> None:
+    with get_connection() as con:
+        con.execute(
+            """
+            INSERT INTO uploads (upload_id, filename, status)
+            VALUES (?, ?, 'queued')
+            """,
+            [upload_id, filename],
+        )
+
+
+def update_upload_status(
+    upload_id: str,
+    status: str,
+    *,
+    processed_variants: int | None = None,
+    high_impact_variants: int | None = None,
+    total_variants: int | None = None,
+    error_message: str | None = None,
+    next_steps: str | None = None,
+) -> None:
+    assignments = ["status = ?"]
+    params: list[Any] = [status]
+    if processed_variants is not None:
+        assignments.append("processed_variants = ?")
+        params.append(processed_variants)
+    if high_impact_variants is not None:
+        assignments.append("high_impact_variants = ?")
+        params.append(high_impact_variants)
+    if total_variants is not None:
+        assignments.append("total_variants = ?")
+        params.append(total_variants)
+    if error_message is not None:
+        assignments.append("error_message = ?")
+        params.append(error_message)
+    if next_steps is not None:
+        assignments.append("next_steps = ?")
+        params.append(next_steps)
+    if status in {"completed", "failed"}:
+        assignments.append("completed_at = now()")
+
+    params.append(upload_id)
+    with get_connection() as con:
+        con.execute(
+            f"UPDATE uploads SET {', '.join(assignments)} WHERE upload_id = ?",
+            params,
+        )
+
+
+def insert_variants(rows: list[dict[str, Any]]) -> None:
+    if not rows:
+        return
+
+    payload = [
+        [
+            row["variant_id"],
+            row["upload_id"],
+            row["chrom"],
+            row["pos"],
+            row.get("record_id"),
+            row["ref"],
+            row["alt"],
+            row.get("qual"),
+            ",".join(row.get("filter") or []),
+            row.get("gene"),
+            row.get("impact"),
+            row["is_high_impact"],
+            json.dumps(row.get("info", {}), sort_keys=True),
+        ]
+        for row in rows
+    ]
+
+    with get_connection() as con:
+        con.executemany(
+            """
+            INSERT INTO variants (
+                variant_id, upload_id, chrom, pos, record_id, ref, alt, qual, filter,
+                gene, impact, is_high_impact, info_json
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::JSON)
+            """,
+            payload,
+        )
+
+
+def list_uploads() -> list[dict[str, Any]]:
+    with get_connection() as con:
+        result = con.execute(
+            """
+            SELECT upload_id, filename, status, total_variants, processed_variants,
+                   high_impact_variants, error_message, next_steps, created_at, completed_at
+            FROM uploads
+            ORDER BY created_at DESC
+            """
+        )
+        return rows_to_dicts(result)
+
+
+def get_upload(upload_id: str) -> dict[str, Any] | None:
+    with get_connection() as con:
+        result = con.execute(
+            """
+            SELECT upload_id, filename, status, total_variants, processed_variants,
+                   high_impact_variants, error_message, next_steps, created_at, completed_at
+            FROM uploads
+            WHERE upload_id = ?
+            """,
+            [upload_id],
+        )
+        rows = rows_to_dicts(result)
+        return rows[0] if rows else None
+
+
+def query_variants(
+    upload_id: str | None = None,
+    *,
+    high_impact_only: bool = False,
+    limit: int = 100,
+) -> list[dict[str, Any]]:
+    filters: list[str] = []
+    params: list[Any] = []
+    if upload_id:
+        filters.append("upload_id = ?")
+        params.append(upload_id)
+    if high_impact_only:
+        filters.append("is_high_impact = true")
+    where = f"WHERE {' AND '.join(filters)}" if filters else ""
+    params.append(limit)
+
+    with get_connection() as con:
+        result = con.execute(
+            f"""
+            SELECT variant_id, upload_id, chrom, pos, record_id, ref, alt, qual, filter,
+                   gene, impact, is_high_impact, info_json
+            FROM variants
+            {where}
+            ORDER BY is_high_impact DESC, qual DESC NULLS LAST, chrom, pos
+            LIMIT ?
+            """,
+            params,
+        )
+        return rows_to_dicts(result)
+
+
+def variant_density(upload_id: str | None = None) -> list[dict[str, Any]]:
+    params: list[Any] = []
+    where = ""
+    if upload_id:
+        where = "WHERE upload_id = ?"
+        params.append(upload_id)
+
+    with get_connection() as con:
+        result = con.execute(
+            f"""
+            SELECT chrom, floor(pos / 1000000) AS megabase_bin, count(*) AS count
+            FROM variants
+            {where}
+            GROUP BY chrom, megabase_bin
+            ORDER BY count DESC
+            LIMIT 150
+            """,
+            params,
+        )
+        return rows_to_dicts(result)
+
+
+def storage_stats() -> dict[str, Any]:
+    with get_connection() as con:
+        upload_count = con.execute("SELECT count(*) FROM uploads").fetchone()[0]
+        variant_count = con.execute("SELECT count(*) FROM variants").fetchone()[0]
+        high_impact_count = con.execute(
+            "SELECT count(*) FROM variants WHERE is_high_impact = true"
+        ).fetchone()[0]
+
+    size_mb = DB_PATH.stat().st_size / (1024 * 1024) if DB_PATH.exists() else 0
+    return {
+        "database_path": str(DB_PATH),
+        "database_size_mb": round(size_mb, 3),
+        "upload_count": upload_count,
+        "variant_count": variant_count,
+        "high_impact_count": high_impact_count,
+    }

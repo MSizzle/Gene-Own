@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 210 24% 96%;
+  --foreground: 215 25% 16%;
+  --border: 214 18% 84%;
+  --primary: 174 72% 27%;
+  --primary-foreground: 0 0% 100%;
+  --muted: 210 20% 92%;
+  --muted-foreground: 215 15% 42%;
+  --accent: 43 90% 52%;
+  --accent-foreground: 30 20% 13%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+}
+
+.tab-button {
+  min-width: 120px;
+  border-radius: 6px;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: hsl(var(--muted-foreground));
+}
+
+.tab-button.active {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+
+.metric {
+  min-height: 116px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  background: white;
+  padding: 1rem;
+}
+
+.metric-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+}
