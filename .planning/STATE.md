@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 2 Plan 01 complete — ready for Plan 02-02
-last_updated: "2026-04-24T03:53:08Z"
-last_activity: 2026-04-24 -- Phase 02 Plan 01 executed (Job Manager skeleton + route swap)
+stopped_at: Phase 2 complete — ready to plan Phase 3 (Explanation-Layer Hardening)
+last_updated: "2026-04-24T04:00:52Z"
+last_activity: 2026-04-24 -- Phase 02 Plan 02 executed (reconcile + verify lifespan hooks) — Phase 2 complete
 progress:
   total_phases: 6
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 6
-  completed_plans: 5
-  percent: 83
+  completed_plans: 6
+  percent: 100
 ---
 
 # Project State
@@ -25,18 +25,18 @@ See: `.planning/PROJECT.md` (updated 2026-04-23)
 
 ## Current Position
 
-Phase: 02 (Background-Job Primitive) — EXECUTING
-Plan: 2 of 2
-Status: Plan 02-01 complete; Plan 02-02 (reconcile + verify) is next
-Last activity: 2026-04-24 -- Phase 02 Plan 01 executed (Job Manager skeleton + route swap)
+Phase: 02 (Background-Job Primitive) — COMPLETE
+Plan: 2 of 2 (Phase 2 done; Phase 3 plans TBD)
+Status: Phase 2 complete (reconcile + verify lifespan hooks landed). Ready to plan Phase 3 (Explanation-Layer Hardening).
+Last activity: 2026-04-24 -- Phase 02 Plan 02 executed (reconcile + verify lifespan hooks)
 
-Progress: `[████████░░]` 83%
+Progress: `[██████████]` 100% of planned plans (Phases 3–6 plan counts are TBD)
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 8
+- Total plans completed: 9
 - Average duration: ~4 min/plan
 - Total execution time: ~0.3 hours
 
@@ -45,13 +45,13 @@ Progress: `[████████░░]` 83%
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 1. Truth-Layer Correctness | 4/4 | ~16 min | ~4 min |
-| 2. Background-Job Primitive | 1/2 | ~6.5 min | ~6.5 min |
+| 2. Background-Job Primitive | 2/2 | ~9 min 15s | ~4m 38s |
 | 3. Explanation-Layer Hardening | 0/TBD | — | — |
 | 4. Real-Time UX | 0/TBD | — | — |
 | 5. Annotator Registry + Tests | 0/TBD | — | — |
 | 6. Scope-Parity Closure | 0/TBD | — | — |
 
-**Recent Trend:** Plan 02-01 completed in 6m 27s with one Rule 1 auto-fix (upload_vcf sync -> async to put submit_ingest_job on the event loop).
+**Recent Trend:** Plan 02-02 completed in 2m 48s with zero deviations — the plan's verbatim-string invariants landed exactly, including the U+2014 em-dash. Live DB verification caught a real leftover orphaned row from Plan 02-01's smoke tests (correctly reconciled).
 
 *Updated after each plan completion.*
 
@@ -78,6 +78,10 @@ Recent/entering-state decisions affecting current work:
 - **Plan 02-01 D-07/D-08:** Raw upload delete-on-completed via missing_ok=True + OSError guard (failed unlink logs but does not crash — DuckDB is authoritative). Startup-only sweep_stale_upload_files(); invalid HELIXARCHIVE_UPLOAD_RETENTION_HOURS falls back to default 24h with a warning log (NOT a RuntimeError like _env_int — sweep correctness must not block startup).
 - **Plan 02-01 Pitfall 10:** `_safe_relative` is duplicated into `jobs.py` rather than imported from `vcf_parser.py` — the Truth Layer must not depend on the Job Manager. Phase 6 PLAT-10 will unify.
 - **Plan 02-01 Rule 1 auto-fix:** `upload_vcf` converted from sync `def` to `async def`. FastAPI runs sync handlers in a worker thread via `run_in_threadpool`; anyio's `TaskGroup.start_soon` calls `asyncio.get_running_loop()` which raises RuntimeError in a worker thread. Research gap: 02-RESEARCH.md claimed `submit_ingest_job` was callable from a sync handler but only verified against a standalone anyio script, not through FastAPI's threadpool. Blocking `copy_with_size_cap` is now pushed to a worker thread via `anyio.to_thread.run_sync` so the event loop stays free.
+- **Plan 02-02 D-04 lifespan order:** `initialize_database()` → `reconcile_orphaned_uploads()` → `verify_completed_uploads()` → `sweep_stale_upload_files()` → `async with job_lifespan(app): yield`. All four DB/FS hooks run BEFORE `yield` so no API request can observe an un-reconciled state (literal PLAT-03 "before any API request is served" clause).
+- **Plan 02-02 SQL choice:** chose `NOT IN (SELECT DISTINCT upload_id FROM variants)` over `LEFT JOIN ... WHERE v.upload_id IS NULL` for verify — both produce the same plan on DuckDB, but NOT IN keeps the COUNT SELECT byte-identical to the UPDATE WHERE, shrinking Phase 5's test-assertion surface.
+- **Plan 02-02 log levels:** reconcile uses `logger.info` (routine housekeeping on every boot post-crash); verify uses `logger.warning` (non-zero count means data-integrity recovery — operator must notice). Both silent on `count == 0` (clean boots accumulate no noise).
+- **Plan 02-02 new status value:** `'corrupted'` joins `queued | processing | completed | failed` in the `uploads.status` TEXT column — no schema change required because there was never a CHECK constraint. UI currently renders it as generic error; distinct error-card surfacing deferred to Phase 6 (optional).
 
 ### Pending Todos
 
@@ -106,6 +110,6 @@ Items carried forward from prior work (catalogued at rebuild start):
 
 ## Session Continuity
 
-Last session: 2026-04-24T03:53:08Z
-Stopped at: Phase 2 Plan 01 complete (Job Manager skeleton + route swap)
-Resume file: .planning/phases/02-background-job-primitive/02-02-PLAN.md
+Last session: 2026-04-24T04:00:52Z
+Stopped at: Phase 2 complete (all 5 ROADMAP success criteria now addressable; formal test coverage lands in Phase 5)
+Resume file: (Phase 3 planning entry point — run `/gsd-plan-phase 3` to plan Explanation-Layer Hardening)
