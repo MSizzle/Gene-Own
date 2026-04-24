@@ -28,6 +28,29 @@ MAX_UPLOAD_BYTES: int = _env_int(
     2 * 1024 * 1024 * 1024,   # 2 GiB
 )
 
+
+def _env_float(name: str, default: float) -> float:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    try:
+        return float(raw)
+    except ValueError:
+        # Deliberate fallback (not raise) per CONTEXT.md D-08 — an invalid TTL env
+        # var MUST NOT block server startup. Log at warning level and continue.
+        import logging
+        logging.getLogger(__name__).warning(
+            "Environment variable %s=%r is not a valid float; using default %s",
+            name, raw, default,
+        )
+        return default
+
+
+UPLOAD_RETENTION_HOURS: float = _env_float(
+    "HELIXARCHIVE_UPLOAD_RETENTION_HOURS",
+    24.0,
+)
+
 RESEARCH_DISCLAIMER = (
     "For Research and Educational Use Only. Not for Clinical or Diagnostic Use."
 )
