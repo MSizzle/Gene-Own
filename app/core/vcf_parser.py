@@ -1,14 +1,55 @@
 import gzip
+import json
+import logging
 import uuid
 from pathlib import Path
 from typing import Any, Iterator
 
+import duckdb
+
 from app.core.annotators import BaseAnnotator, DefaultAnnotator
-from app.core.database import insert_variants, update_upload_status
+from app.core.config import DATA_DIR, DB_PATH
+from app.core.database import update_upload_status
+
+logger = logging.getLogger(__name__)
 
 
 class VCFParseError(RuntimeError):
     pass
+
+
+INSERT_VARIANTS_SQL = """
+INSERT INTO variants (
+    variant_id, upload_id, chrom, pos, record_id, ref, alt, qual, filter,
+    gene, impact, is_high_impact, info_json
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::JSON)
+"""
+
+
+def _row_to_params(row: dict) -> list:
+    return [
+        row["variant_id"],
+        row["upload_id"],
+        row["chrom"],
+        row["pos"],
+        row.get("record_id"),
+        row["ref"],
+        row["alt"],
+        row.get("qual"),
+        ",".join(row.get("filter") or []),
+        row.get("gene"),
+        row.get("impact"),
+        row["is_high_impact"],
+        json.dumps(row.get("info", {}), sort_keys=True),
+    ]
+
+
+def _safe_relative(p: Path) -> str:
+    try:
+        return str(p.relative_to(DATA_DIR))
+    except ValueError:
+        return p.name
 
 
 def process_vcf_file(
@@ -22,8 +63,18 @@ def process_vcf_file(
     high_impact = 0
     batch: list[dict[str, Any]] = []
 
+    # Status writes are OUT-OF-TRANSACTION on a separate short-lived connection (D-06).
     update_upload_status(upload_id, "processing")
+
+    # Long-lived connection: one connection, one transaction, one file (D-04).
+    con = duckdb.connect(str(DB_PATH))
+    in_txn = False
     try:
+        con.execute("BEGIN TRANSACTION")
+        in_txn = True
+        # Idempotent: DELETE at top of txn so retries replace atomically (D-05).
+        con.execute("DELETE FROM variants WHERE upload_id = ?", [upload_id])
+
         for record in iter_vcf_records(file_path):
             annotation = annotator.annotate(record)
             for alt in record["alts"]:
@@ -41,8 +92,9 @@ def process_vcf_file(
                     high_impact += 1
 
                 if len(batch) >= batch_size:
-                    insert_variants(batch)
+                    con.executemany(INSERT_VARIANTS_SQL, [_row_to_params(r) for r in batch])
                     batch.clear()
+                    # Progress update is out-of-transaction (D-06).
                     update_upload_status(
                         upload_id,
                         "processing",
@@ -50,7 +102,14 @@ def process_vcf_file(
                         high_impact_variants=high_impact,
                     )
 
-        insert_variants(batch)
+        # Tail flush for the last partial batch.
+        if batch:
+            con.executemany(INSERT_VARIANTS_SQL, [_row_to_params(r) for r in batch])
+
+        con.execute("COMMIT")
+        in_txn = False
+
+        # Completed status is out-of-transaction (D-06).
         update_upload_status(
             upload_id,
             "completed",
@@ -58,7 +117,19 @@ def process_vcf_file(
             total_variants=processed,
             high_impact_variants=high_impact,
         )
+
     except Exception as exc:
+        if in_txn:
+            try:
+                con.execute("ROLLBACK")
+            except Exception as rb_exc:
+                logger.exception(
+                    "ROLLBACK failed for upload %s at %s: %s",
+                    upload_id,
+                    _safe_relative(file_path),
+                    rb_exc,
+                )
+        # Status update is out-of-transaction (D-06).
         update_upload_status(
             upload_id,
             "failed",
@@ -67,10 +138,13 @@ def process_vcf_file(
             error_message=str(exc),
             next_steps=(
                 "Confirm the file is a valid VCF/VCF.GZ with a #CHROM header, "
-                "then try uploading it again."
+                "then try uploading it again. "
+                "All partial rows were rolled back; no cleanup needed on your side."
             ),
         )
         raise
+    finally:
+        con.close()
 
 
 def iter_vcf_records(file_path: Path) -> Iterator[dict[str, Any]]:
