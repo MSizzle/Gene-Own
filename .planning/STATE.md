@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 05-01-PLAN.md (test infrastructure — requirements-dev.txt, Makefile, vitest config, test-setup)
-last_updated: "2026-04-24T20:58:00Z"
-last_activity: 2026-04-24 -- Plan 05-01 complete; requirements-dev.txt + Makefile + vitest devDeps + vite.config.ts test block + test-setup.ts committed
+stopped_at: Completed 05-02-PLAN.md (annotator registry — ANNOTATORS dict, register decorator, get_annotator factory, TEST-04 suite, conftest.py isolation)
+last_updated: "2026-04-24T21:06:00Z"
+last_activity: 2026-04-24 -- Plan 05-02 complete; annotators.py registry + tests/test_annotators_registry.py (7 tests) + tests/conftest.py autouse reset fixture committed
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 14
-  completed_plans: 9
-  percent: 64
+  completed_plans: 10
+  percent: 71
 ---
 
 # Project State
@@ -21,14 +21,14 @@ progress:
 See: `.planning/PROJECT.md` (updated 2026-04-23)
 
 **Core value:** Deterministic, high-fidelity VCF parsing and reporting first; LLM explanation is additive and never authoritative.
-**Current focus:** Phase 05 — Pluggable Annotator Registry + Test Suite (executing — 1/4 plans done)
+**Current focus:** Phase 05 — Pluggable Annotator Registry + Test Suite (executing — 2/4 plans done)
 
 ## Current Position
 
-Phase: 05 (Pluggable Annotator Registry + Test Suite) — EXECUTING (4 plans, 1/4 executed)
+Phase: 05 (Pluggable Annotator Registry + Test Suite) — EXECUTING (4 plans, 2/4 executed)
 Previous phase: 04 (Real-Time UX) — COMPLETE
-Status: Plan 05-01 complete (test infra); plans 05-02, 05-03, 05-04 remain
-Last activity: 2026-04-24 -- Plan 05-01 complete; test infrastructure foundation landed (requirements-dev.txt, Makefile, vitest config)
+Status: Plans 05-01 and 05-02 complete; plans 05-03, 05-04 remain
+Last activity: 2026-04-24 -- Plan 05-02 complete; annotator registry (ANNOTATORS dict, register decorator, get_annotator factory) + 7-test TEST-04 suite + conftest.py autouse isolation fixture
 
 Progress: `[██████░░░░]` 64% of planned plans (9/14 complete)
 
@@ -106,6 +106,10 @@ Recent/entering-state decisions affecting current work:
 - **Plan 04-03 polling:** AbortError from ctl.abort() treated identically to network failure — rejected allSettled entry whose prior state persists; no console.error needed.
 - **Plan 05-01 — vitest run --passWithNoTests:** `vitest run` (v1.x) exits code 1 on empty test suite. Added `--passWithNoTests` to the npm test script so `make test` exits 0 before plans 05-02/05-03 land test files. Flag is removed from consideration once tests exist (it becomes a no-op).
 - **Plan 05-01 — vitest config merged into vite.config.ts:** Import changed from `"vite"` to `"vitest/config"` per Pitfall 6 — keeps path resolution and plugin config in sync with the test runner; no separate `vitest.config.ts` file needed.
+- **Plan 05-02 D-01/D-03:** ANNOTATORS dict defined before BaseAnnotator in annotators.py; string literal `"BaseAnnotator"` in type hints avoids forward-ref NameError. `@register("default")` applied to DefaultAnnotator at class definition — vcf_parser.py:61 `DefaultAnnotator()` call-site intentionally untouched.
+- **Plan 05-02 D-02:** `register()` raises `ValueError("Annotator already registered: {name}")` on duplicate — fail-loud, no silent overwrite.
+- **Plan 05-02 D-04:** `get_annotator()` raises `KeyError(f"Unknown annotator: {name!r}. Known: {known}")` — explicit over silent-None.
+- **Plan 05-02 conftest.py isolation:** `importlib.reload()` in autouse fixture re-executes module-level `@register("default")` so each test starts with a clean one-entry registry (Pitfall 1 mitigation, T-05-05 threat).
 
 ### Pending Todos
 
@@ -134,8 +138,8 @@ Items carried forward from prior work (catalogued at rebuild start):
 
 ## Session Continuity
 
-Last session: 2026-04-24T20:58:00Z
-Stopped at: Completed 05-01-PLAN.md (test infrastructure — requirements-dev.txt, Makefile, vitest devDeps, vite.config.ts test block, test-setup.ts)
-Resume file: .planning/phases/05-pluggable-annotator-registry-test-suite/05-01-SUMMARY.md
-Next action (autonomous): Execute 05-02-PLAN.md (annotator registry + tests/test_annotators_registry.py).
+Last session: 2026-04-24T21:06:00Z
+Stopped at: Completed 05-02-PLAN.md (annotator registry — ANNOTATORS dict, register decorator, get_annotator factory, TEST-04 suite, conftest.py isolation)
+Resume file: .planning/phases/05-pluggable-annotator-registry-test-suite/05-02-SUMMARY.md
+Next action (autonomous): Execute 05-03-PLAN.md (backend test coverage — test_parser_edge_cases.py, test_dal.py, test_routes_api.py).
 Next action (manual user follow-up): `/gsd-verify-work 4` for Phase 4 live smoke (browser + uvicorn — confirm SSE progress bar, density click-to-filter, cache headers, polling resilience).
