@@ -2,6 +2,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+import anyio
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
 from app.core.ai import explain_variant, ollama_status
@@ -32,9 +33,14 @@ def health() -> dict[str, Any]:
 
 
 @router.post("/uploads")
-def upload_vcf(
+async def upload_vcf(
     file: UploadFile = File(...),
 ) -> dict[str, Any]:
+    # async def (not sync def) so submit_ingest_job runs on the event loop
+    # thread — anyio's TaskGroup.start_soon calls asyncio.get_running_loop()
+    # which raises RuntimeError in a worker thread. The blocking disk copy is
+    # pushed to a worker thread via anyio.to_thread.run_sync to keep the event
+    # loop responsive during multi-GB uploads.
     ensure_local_storage()
     if not file.filename:
         raise HTTPException(status_code=400, detail="A VCF filename is required.")
@@ -49,7 +55,9 @@ def upload_vcf(
     destination = UPLOAD_DIR / f"{upload_id}_{safe_name}"
 
     try:
-        copy_with_size_cap(file.file, destination, MAX_UPLOAD_BYTES)
+        await anyio.to_thread.run_sync(
+            copy_with_size_cap, file.file, destination, MAX_UPLOAD_BYTES,
+        )
     except UploadSizeCapExceeded:
         raise HTTPException(status_code=413, detail=_SIZE_CAP_MESSAGE)
 
