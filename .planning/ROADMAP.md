@@ -33,8 +33,13 @@ Granularity is **coarse** (config.json) → target 6 phases with 1–3 plans eac
   3. Uploading a file larger than the configured cap (2 GB) returns HTTP 413 with a human-readable `detail` suggesting `.vcf.gz` compression — the server never streams an oversized file to disk.
   4. Starting the server against a DuckDB file created by an incompatible library version halts startup with a "move `helixarchive.duckdb` aside or export first" message — never a silent crash on the first query.
   5. `GET /api/variants?high_impact_only=&limit=&offset=` returns a deterministically ordered, clamped (`limit ∈ [1, 500]`) page.
-**Plans**: TBD (target 2–3: DAL + transactional ingest; size limit + 413; schema versioning + startup migration-policy gate).
-**Research flag**: **Yes — DuckDB migration policy**. Planning must resolve refuse-to-start-with-export-instructions vs. auto-rename-`.bak-<ts>`-and-recreate (SUMMARY.md §Gaps to Resolve #1).
+**Plans**: 4 plans
+Plans:
+- [ ] 01-01-PLAN.md — DAL: get_variant indexed lookup + query_variants offset/tiebreaker; /explain and /variants routes wired
+- [ ] 01-02-PLAN.md — Upload size cap foundation: MAX_UPLOAD_BYTES in config.py + app/core/upload.py (copy_with_size_cap)
+- [ ] 01-03-PLAN.md — Transactional ingest: process_vcf_file BEGIN/COMMIT/ROLLBACK rewrite + /uploads size-cap wired into routes.py
+- [ ] 01-04-PLAN.md — Schema versioning: schema_meta table + DatabaseVersionError refuse-to-start + main.py lifespan wiring
+**Research flag**: **Resolved — 2026-04-23.** DuckDB migration policy: refuse-to-start with export instructions (D-01). Never auto-rename. MAJOR.MINOR compare (D-02). Legacy DB seeded once (D-03).
 
 ### Phase 2: Background-Job Primitive
 **Goal**: Ingest runs on a lifespan-owned job primitive with a stable row lifecycle — jobs survive request-scope quirks, the event loop never starves, and orphans from a kill-9 are always reconciled on the next boot.
@@ -104,7 +109,7 @@ Granularity is **coarse** (config.json) → target 6 phases with 1–3 plans eac
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Truth-Layer Correctness | 0/TBD | Not started | - |
+| 1. Truth-Layer Correctness | 0/4 | Planned | - |
 | 2. Background-Job Primitive | 0/TBD | Not started | - |
 | 3. Explanation-Layer Hardening | 0/TBD | Not started | - |
 | 4. Real-Time UX | 0/TBD | Not started | - |
@@ -131,7 +136,7 @@ Granularity is **coarse** (config.json) → target 6 phases with 1–3 plans eac
 
 Consulted during planning of the affected phase:
 
-- **Phase 1 — DuckDB migration policy:** refuse-to-start (with export instructions) vs. auto-rename `.bak-<ts>` and recreate. **Open.**
+- **Phase 1 — DuckDB migration policy:** **Resolved — 2026-04-23.** Refuse-to-start with export instructions (D-01). MAJOR.MINOR compare (D-02). Legacy DB seeded once (D-03). See `01-CONTEXT.md`.
 - **Phase 3 — Explanation persistence boundary:** **resolved — deferred to V2-AI-01** to preserve the "Explanation layer never writes" invariant.
 - **Phase 6 — Gene-symbol search semantics:** **resolved — deferred to V2-Q-01**; this milestone does not add gene search.
 
@@ -139,3 +144,4 @@ Phases 2, 4, 5 follow standard patterns and need no additional research-phase be
 
 ---
 *Roadmap defined: 2026-04-23 by gsd-roadmapper*
+*Phase 1 plans defined: 2026-04-23 by gsd-plan-phase*
