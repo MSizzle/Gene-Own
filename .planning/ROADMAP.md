@@ -36,7 +36,7 @@ Granularity is **coarse** (config.json) → target 6 phases with 1–3 plans eac
 **Plans**: 4 plans
 Plans:
 - [x] 01-01-PLAN.md — DAL: get_variant indexed lookup + query_variants offset/tiebreaker; /explain and /variants routes wired
-- [ ] 01-02-PLAN.md — Upload size cap foundation: MAX_UPLOAD_BYTES in config.py + app/core/upload.py (copy_with_size_cap)
+- [x] 01-02-PLAN.md — Upload size cap foundation: MAX_UPLOAD_BYTES in config.py + app/core/upload.py (copy_with_size_cap)
 - [ ] 01-03-PLAN.md — Transactional ingest: process_vcf_file BEGIN/COMMIT/ROLLBACK rewrite + /uploads size-cap wired into routes.py
 - [ ] 01-04-PLAN.md — Schema versioning: schema_meta table + DatabaseVersionError refuse-to-start + main.py lifespan wiring
 **Research flag**: **Resolved — 2026-04-23.** DuckDB migration policy: refuse-to-start with export instructions (D-01). Never auto-rename. MAJOR.MINOR compare (D-02). Legacy DB seeded once (D-03).
@@ -109,7 +109,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Truth-Layer Correctness | 1/4 | In Progress|  |
+| 1. Truth-Layer Correctness | 2/4 | In Progress|  |
 | 2. Background-Job Primitive | 0/TBD | Not started | - |
 | 3. Explanation-Layer Hardening | 0/TBD | Not started | - |
 | 4. Real-Time UX | 0/TBD | Not started | - |

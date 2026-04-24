@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 1 CONTEXT.md + DISCUSSION-LOG.md written (commit `a5221cb`). DuckDB migration-policy flag resolved. Awaiting `/gsd-plan-phase 1`.
-last_updated: "2026-04-24T01:13:44.252Z"
+stopped_at: "Plan 01-02 complete (commit f465d39). upload.py + MAX_UPLOAD_BYTES foundation ready. Next: 01-03 transactional ingest + routes wiring."
+last_updated: "2026-04-24T01:16:46Z"
 last_activity: 2026-04-24
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 4
-  completed_plans: 1
-  percent: 25
+  completed_plans: 2
+  percent: 50
 ---
 
 # Project State
@@ -26,25 +26,25 @@ See: `.planning/PROJECT.md` (updated 2026-04-23)
 ## Current Position
 
 Phase: 1 (Truth-Layer Correctness) — EXECUTING
-Plan: 2 of 4
-Status: Ready to execute
+Plan: 3 of 4
+Status: Executing
 Last activity: 2026-04-24
 
-Progress: `[░░░░░░░░░░]` 0%
+Progress: `[██░░░░░░░░]` 50% (Phase 1)
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 0
-- Average duration: —
-- Total execution time: 0.0 hours
+- Total plans completed: 2
+- Average duration: ~5 min/plan
+- Total execution time: ~0.2 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 1. Truth-Layer Correctness | 0/TBD | — | — |
+| 1. Truth-Layer Correctness | 2/4 | ~10 min | ~5 min |
 | 2. Background-Job Primitive | 0/TBD | — | — |
 | 3. Explanation-Layer Hardening | 0/TBD | — | — |
 | 4. Real-Time UX | 0/TBD | — | — |
@@ -66,6 +66,7 @@ Recent/entering-state decisions affecting current work:
 - **Pre-Phase 1:** Six-phase structure with non-negotiable ordering — truth correctness → job primitive → explanation hardening → real-time UX → annotators+tests → scope-parity closure. Source: `.planning/research/SUMMARY.md` §Implications.
 - **Pre-Phase 3:** Explanation persistence deferred to V2-AI-01 to keep the "Explanation layer never writes" invariant intact.
 - **Pre-Phase 6:** Gene-symbol search deferred to V2-Q-01 — fallback semantics when VCF lacks `INFO/GENE` need product-scope discussion, not a rebuild fix.
+- **Plan 01-02:** UploadSizeCapExceeded extends Exception (not RuntimeError) — control-flow signal, not a subsystem error. _env_int pattern established for all future integer env-vars in this codebase.
 
 ### Pending Todos
 
@@ -94,6 +95,6 @@ Items carried forward from prior work (catalogued at rebuild start):
 
 ## Session Continuity
 
-Last session: 2026-04-24T01:13:44.249Z
-Stopped at: Phase 1 CONTEXT.md + DISCUSSION-LOG.md written (commit `a5221cb`). DuckDB migration-policy flag resolved. Awaiting `/gsd-plan-phase 1`.
+Last session: 2026-04-24T01:16:46Z
+Stopped at: Plan 01-02 complete (commit f465d39). MAX_UPLOAD_BYTES + copy_with_size_cap foundation ready. Next: 01-03 transactional ingest + routes size-cap wiring.
 Resume file: None
