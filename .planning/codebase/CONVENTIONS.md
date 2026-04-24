@@ -132,3 +132,11 @@ No linters, formatters, or type-checkers are configured in the repo. The convent
 - **Do not add cloud dependencies.** The local-only invariant is a product requirement. If a future phase genuinely needs it, surface it as an explicit decision in PLAN.md rather than silently adding a client library.
 - **Do not introduce `async def` in `app/core/*`.** DuckDB and LiteLLM are synchronous. FastAPI handlers can stay `def` — FastAPI will run them in a threadpool.
 - **Do not skip the VCF streaming pattern** (`iter_vcf_records` + `batch_size`). Loading the whole file into memory breaks the large-file guarantee.
+
+---
+
+## Safety documentation
+
+- **Temperature is a reproducibility knob, not a safety knob.** Low temperature makes the model more deterministic-within-weights; it does not reduce hallucination rate meaningfully (66% → 66.5% per *Impact of Temperature on Clinical LLM Output*, PMC 2025 — https://pmc.ncbi.nlm.nih.gov/articles/PMC11731902/). Safety comes from prompt engineering, payload allow-lists, delimiter enforcement, and output filtering. A code-review comment like "lowered temp to 0 for safety" is a code-smell — flag it in review.
+- **The LLM prompt payload is a security boundary.** `app/core/ai.py::build_variant_payload` returns exactly the fields enumerated in REQ AI-01 (`chrom, pos, ref, alt, gene, consequence, qual, filter, impact_flags`). Any additional field requires a REQ amendment, not a code change.
+- **The `<variant>…</variant>` delimiters are advisory, not cryptographic.** JSON does not escape `<` or `>`, so a malicious INFO value CAN embed a fake `</variant>` tag. The system prompt's RULE 1 instructs the model to treat the FIRST `<variant>` as open and the LAST `</variant>` as close; defense-in-depth is the output-verb filter (`_scan_for_forbidden_verbs`, plan 03-02) and refusal fallback (`_detect_refusal`, plan 03-02) in `app/core/ai.py`, not the delimiters themselves.
