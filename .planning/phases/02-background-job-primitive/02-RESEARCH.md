@@ -816,22 +816,22 @@ All claims in this research were verified against the installed environment or c
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Does the planner want `jobs.py` to also export a test-introspection accessor (`get_task_group() -> anyio.abc.TaskGroup | None`)?**
    - What we know: Phase 5 will need to exercise the TaskGroup in tests. CONTEXT.md leaves it to Phase 5.
    - What's unclear: whether a stub accessor should exist in Phase 2 to save Phase 5 a re-edit.
-   - Recommendation: **defer to Phase 5**. Matches CONTEXT.md's Claude's Discretion. Phase 2's surface stays minimal.
+   - **RESOLVED — defer to Phase 5.** Matches CONTEXT.md's Claude's Discretion. Phase 2's surface stays minimal.
 
 2. **Should the summary log line for `sweep_stale_upload_files` include per-file paths (at DEBUG level) or only the count (at INFO)?**
    - What we know: CONTEXT.md Claude's Discretion leans count-only.
    - What's unclear: whether a dev will want per-file logs when debugging the TTL sweep.
-   - Recommendation: **count-only at INFO; skip DEBUG entirely**. `logger.debug` in this codebase is not plumbed through anywhere today (CONCERNS.md §L6); introducing it here is out-of-scope. If a dev needs per-file visibility, they add a temporary DEBUG line during a bug hunt.
+   - **RESOLVED — count-only at INFO; skip DEBUG entirely.** `logger.debug` in this codebase is not plumbed through anywhere today (CONCERNS.md §L6); introducing it here is out-of-scope. If a dev needs per-file visibility, they add a temporary DEBUG line during a bug hunt.
 
 3. **Is there any operational scenario where the lifespan startup hooks should be made non-blocking (run-in-background)?**
    - What we know: 3 SQL statements + a filesystem sweep; on the ~2.3 MB dev DB each runs in < 5 ms.
    - What's unclear: multi-GB production DBs could see the verify-completed-uploads sub-SELECT against a 50M-row `variants` table take seconds.
-   - Recommendation: **keep synchronous for v1**. D-04's strict ordering requires reconcile-before-verify-before-yield; a background model would need to gate API requests on completion, which is equivalent to synchronous. If future scale justifies backgrounding, revisit with a timing baseline.
+   - **RESOLVED — keep synchronous for v1.** D-04's strict ordering requires reconcile-before-verify-before-yield; a background model would need to gate API requests on completion, which is equivalent to synchronous. If future scale justifies backgrounding, revisit with a timing baseline.
 
 ---
 
