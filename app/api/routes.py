@@ -2,7 +2,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, HTTPException, UploadFile
 
 from app.core.ai import explain_variant, ollama_status
 from app.core.config import MAX_UPLOAD_BYTES, RESEARCH_DISCLAIMER, UPLOAD_DIR, ensure_local_storage
@@ -15,8 +15,8 @@ from app.core.database import (
     storage_stats,
     variant_density,
 )
+from app.core.jobs import submit_ingest_job
 from app.core.upload import UploadSizeCapExceeded, copy_with_size_cap
-from app.core.vcf_parser import process_vcf_file
 
 _SIZE_CAP_MESSAGE = (
     "Upload exceeds 2 GB limit. Try compressing with `gzip your.vcf` to produce "
@@ -33,7 +33,6 @@ def health() -> dict[str, Any]:
 
 @router.post("/uploads")
 def upload_vcf(
-    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
 ) -> dict[str, Any]:
     ensure_local_storage()
@@ -55,7 +54,7 @@ def upload_vcf(
         raise HTTPException(status_code=413, detail=_SIZE_CAP_MESSAGE)
 
     create_upload(upload_id, safe_name)
-    background_tasks.add_task(process_vcf_file, upload_id, destination)
+    submit_ingest_job(upload_id, destination)
     return {"upload_id": upload_id, "filename": safe_name, "status": "queued"}
 
 

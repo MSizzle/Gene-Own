@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import router as api_router
 from app.core.database import initialize_database, DatabaseVersionError
+from app.core.jobs import job_lifespan, sweep_stale_upload_files
 
 
 ROOT = Path(__file__).parent
@@ -25,7 +26,9 @@ async def lifespan(app: FastAPI):
         # This is the single documented exception to the no-print rule (CLAUDE.md §Conventions).
         print(str(exc), file=sys.stderr)
         raise
-    yield
+    sweep_stale_upload_files()
+    async with job_lifespan(app):
+        yield
 
 
 def create_app() -> FastAPI:
