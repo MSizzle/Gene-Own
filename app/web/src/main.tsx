@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { Activity, AlertTriangle, Database, Dna, FileUp, RefreshCw, Sparkles } from "lucide-react";
 import { Button } from "./components/ui/button";
 import type { DensityBin, Diagnostics, ExplainResponse, UploadStatus, Variant } from "./types/api";
+import { useUploadProgress } from "./hooks/useUploadProgress";
 import "./styles.css";
 
 const DISCLAIMER = "For Research and Educational Use Only. Not for Clinical or Diagnostic Use.";
@@ -134,6 +135,7 @@ function App() {
             variants={variants}
             explanations={explanations}
             onExplain={explainVariant}
+            selectedUpload={selectedUpload}
           />
         ) : (
           <DiagnosticsView diagnostics={diagnostics} uploads={uploads} />
@@ -154,7 +156,8 @@ function Overview({
   highImpact,
   variants,
   explanations,
-  onExplain
+  onExplain,
+  selectedUpload,
 }: {
   activeUpload?: UploadStatus;
   density: DensityBin[];
@@ -163,11 +166,12 @@ function Overview({
   variants: Variant[];
   explanations: Record<string, ExplainResponse | string>;
   onExplain: (variantId: string) => void;
+  selectedUpload?: string;
 }) {
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(360px,0.75fr)]">
       <div className="space-y-5">
-        <StatsStrip activeUpload={activeUpload} diagnostics={diagnostics} variants={variants} highImpact={highImpact} />
+        <StatsStrip activeUpload={activeUpload} diagnostics={diagnostics} variants={variants} highImpact={highImpact} selectedUpload={selectedUpload} />
         <SymbolicDnaMap density={density} />
       </div>
       <FindingCards variants={highImpact.length ? highImpact : variants.slice(0, 8)} explanations={explanations} onExplain={onExplain} />
@@ -179,15 +183,21 @@ function StatsStrip({
   activeUpload,
   diagnostics,
   variants,
-  highImpact
+  highImpact,
+  selectedUpload,
 }: {
   activeUpload?: UploadStatus;
   diagnostics: Diagnostics | null;
   variants: Variant[];
   highImpact: Variant[];
+  selectedUpload?: string;
 }) {
-  const progressTotal = activeUpload?.total_variants || activeUpload?.processed_variants || 1;
-  const progress = activeUpload ? Math.min(100, (activeUpload.processed_variants / progressTotal) * 100) : 0;
+  const liveProgress = useUploadProgress(selectedUpload);
+
+  const processed = liveProgress?.processed ?? activeUpload?.processed_variants ?? 0;
+  const total = liveProgress?.total ?? activeUpload?.total_variants ?? null;
+  const progressTotal = total || processed || 1;
+  const progressPct = Math.min(100, (processed / progressTotal) * 100);
 
   return (
     <div className="grid gap-3 md:grid-cols-4">
@@ -196,10 +206,20 @@ function StatsStrip({
       <Metric icon={<Sparkles />} label="Local AI" value={diagnostics?.ollama.ok ? "connected" : "offline"} detail={diagnostics?.ollama.default_model ?? "llama3"} />
       <div className="metric">
         <div className="metric-label">Worker progress</div>
-        <div className="mt-2 h-3 overflow-hidden rounded-sm bg-slate-200">
-          <div className="h-full bg-emerald-600 transition-all" style={{ width: `${progress}%` }} />
+        <div
+          role="progressbar"
+          aria-valuenow={processed}
+          aria-valuemin={0}
+          aria-valuemax={progressTotal}
+          aria-label={`Upload progress: ${processed} variants processed`}
+          className="mt-2 h-3 overflow-hidden rounded-sm bg-slate-200"
+        >
+          <div
+            className="h-full bg-emerald-600 transition-all"
+            style={{ width: `${progressPct}%` }}
+          />
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">{activeUpload?.processed_variants ?? 0} variants processed</p>
+        <p className="mt-2 text-xs text-muted-foreground">{processed} variants processed</p>
       </div>
     </div>
   );

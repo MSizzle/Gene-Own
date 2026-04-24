@@ -1,7 +1,7 @@
 export type UploadStatus = {
   upload_id: string;
   filename: string;
-  status: "queued" | "processing" | "completed" | "failed";
+  status: "queued" | "processing" | "completed" | "failed" | "corrupted";
   total_variants: number;
   processed_variants: number;
   high_impact_variants: number;
@@ -9,6 +9,22 @@ export type UploadStatus = {
   next_steps?: string | null;
   created_at: string;
   completed_at?: string | null;
+};
+
+export type UploadEvent = {
+  upload_id: string;
+  status: "queued" | "processing" | "completed" | "failed" | "corrupted";
+  processed: number;
+  total: number | null;
+  high_impact: number;
+  ts: string;
+};
+
+export type UploadProgress = {
+  status: UploadEvent["status"];
+  processed: number;
+  total: number | null;
+  high_impact: number;
 };
 
 export type Variant = {
