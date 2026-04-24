@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: "Plan 01-03 complete (commits f463d44, 54b7526). Transactional VCF ingest + size-cap wiring done. Next: 01-04 schema versioning."
-last_updated: "2026-04-24T01:21:51Z"
+stopped_at: "Plan 01-04 complete (commits 2eba997, a0ce03f). schema_meta + DatabaseVersionError + lifespan refuse-to-start done. Phase 1 all 4 plans complete. Next: Phase 2 planning."
+last_updated: "2026-04-24T01:27:30Z"
 last_activity: 2026-04-24
 progress:
   total_phases: 6
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 4
-  completed_plans: 3
-  percent: 75
+  completed_plans: 4
+  percent: 100
 ---
 
 # Project State
@@ -25,9 +25,9 @@ See: `.planning/PROJECT.md` (updated 2026-04-23)
 
 ## Current Position
 
-Phase: 1 (Truth-Layer Correctness) — EXECUTING
-Plan: 3 of 4
-Status: Executing
+Phase: 1 (Truth-Layer Correctness) — COMPLETE
+Plan: 4 of 4
+Status: Phase complete — ready for Phase 2
 Last activity: 2026-04-24
 
 Progress: `[███░░░░░░░]` 75% (Phase 1)
@@ -71,6 +71,10 @@ Recent/entering-state decisions affecting current work:
 - **Plan 01-03 D-05:** DELETE FROM variants WHERE upload_id = ? is first SQL after BEGIN — atomic replace-on-success / restore-on-failure for retries.
 - **Plan 01-03 D-06:** update_upload_status stays on separate short-lived get_connection() — uploads row reflects failed even when variants txn rolls back.
 - **Plan 01-03 D-11/D-13:** Header-check fast-fail + copy_with_size_cap stream-tally; both return HTTP 413 with _SIZE_CAP_MESSAGE naming gzip and .vcf.gz explicitly.
+- **Plan 01-04 D-01:** Refuse-to-start is the only policy for MAJOR.MINOR mismatch; copy-pasteable mv command with UTC ISO timestamp; relative path only (T-04-03 mitigation).
+- **Plan 01-04 D-02:** MAJOR.MINOR compare only via _major_minor() — patch bumps compatible, minor/major bumps not.
+- **Plan 01-04 D-03:** Legacy DB (no schema_meta) seeded once with current duckdb.__version__; logger.warning emitted per exact D-03 wording.
+- **Plan 01-04 deliberate print():** lifespan uses print(str(exc), file=sys.stderr) — single documented CLAUDE.md exception so refuse-to-start message lands above uvicorn traceback.
 
 ### Pending Todos
 
@@ -99,6 +103,6 @@ Items carried forward from prior work (catalogued at rebuild start):
 
 ## Session Continuity
 
-Last session: 2026-04-24T01:21:51Z
-Stopped at: Plan 01-03 complete (commits f463d44, 54b7526). Transactional VCF ingest + size-cap wiring done. Next: 01-04 schema versioning (schema_meta + DatabaseVersionError + main.py lifespan).
+Last session: 2026-04-24T01:27:30Z
+Stopped at: Plan 01-04 complete (commits 2eba997, a0ce03f). Phase 1 all 4 plans complete. PLAT-01 + PLAT-02 satisfied. Next: Phase 2 planning (Background-Job Primitive).
 Resume file: None

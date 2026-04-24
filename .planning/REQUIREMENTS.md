@@ -57,8 +57,8 @@ Milestone scope is a **brownfield fidelity rebuild**. Every v1 requirement below
 
 ### Platform
 
-- [ ] **PLAT-01**: On startup, the DuckDB file's stored version is compared against the running `duckdb` library version; on mismatch the server refuses to start with a clear "move `helixarchive.duckdb` aside or export first" message.
-- [ ] **PLAT-02**: A `schema_meta(schema_version INT, duckdb_version_at_create TEXT, applied_at TIMESTAMP)` table tracks both the application schema version and the DuckDB file-format version.
+- [x] **PLAT-01**: On startup, the DuckDB file's stored version is compared against the running `duckdb` library version; on mismatch the server refuses to start with a clear "move `helixarchive.duckdb` aside or export first" message.
+- [x] **PLAT-02**: A `schema_meta(schema_version INT, duckdb_version_at_create TEXT, applied_at TIMESTAMP)` table tracks both the application schema version and the DuckDB file-format version.
 - [ ] **PLAT-03**: On startup, the Job Manager reconciles orphaned uploads: rows with `status IN ('queued','processing')` are moved to `failed` with `next_steps = "Ingest was interrupted by a server restart. Re-upload to retry."`.
 - [ ] **PLAT-04**: On startup, the Job Manager verifies each `completed` upload has ≥ 1 variant row; any violation is re-labeled `corrupted` with a clear diagnostic message.
 - [ ] **PLAT-05**: `GET /api/health` returns `{ok, disclaimer, version, git_sha, started_at, build_id}` — not just `{ok, disclaimer}`.
@@ -180,8 +180,8 @@ Populated 2026-04-23 by `gsd-roadmapper`. Phases defined in `.planning/ROADMAP.m
 | UI-08 | Phase 6 — Scope-Parity Closure | Pending |
 | UI-09 | Phase 6 — Scope-Parity Closure | Pending |
 | UI-10 | Phase 6 — Scope-Parity Closure | Pending |
-| PLAT-01 | Phase 1 — Truth-Layer Correctness | Pending |
-| PLAT-02 | Phase 1 — Truth-Layer Correctness | Pending |
+| PLAT-01 | Phase 1 — Truth-Layer Correctness | Complete |
+| PLAT-02 | Phase 1 — Truth-Layer Correctness | Complete |
 | PLAT-03 | Phase 2 — Background-Job Primitive | Pending |
 | PLAT-04 | Phase 2 — Background-Job Primitive | Pending |
 | PLAT-05 | Phase 6 — Scope-Parity Closure | Pending |
