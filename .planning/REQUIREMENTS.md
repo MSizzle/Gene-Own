@@ -24,9 +24,9 @@ Milestone scope is a **brownfield fidelity rebuild**. Every v1 requirement below
 
 ### Query
 
-- [ ] **QUERY-01**: `GET /api/variants?upload_id=&high_impact_only=&limit=&offset=` returns a paginated list ordered by `is_high_impact DESC, qual DESC NULLS LAST, chrom, pos`, with `limit` clamped to `[1, 500]`.
-- [ ] **QUERY-02**: `app/core/database.py` exposes `get_variant(variant_id)` that issues a single indexed `SELECT … FROM variants WHERE variant_id = ? LIMIT 1`.
-- [ ] **QUERY-03**: `POST /api/variants/<variant_id>/explain` uses `get_variant` — not an O(500) in-memory scan — so any variant is findable regardless of rank.
+- [x] **QUERY-01**: `GET /api/variants?upload_id=&high_impact_only=&limit=&offset=` returns a paginated list ordered by `is_high_impact DESC, qual DESC NULLS LAST, chrom, pos`, with `limit` clamped to `[1, 500]`.
+- [x] **QUERY-02**: `app/core/database.py` exposes `get_variant(variant_id)` that issues a single indexed `SELECT … FROM variants WHERE variant_id = ? LIMIT 1`.
+- [x] **QUERY-03**: `POST /api/variants/<variant_id>/explain` uses `get_variant` — not an O(500) in-memory scan — so any variant is findable regardless of rank.
 - [ ] **QUERY-04**: `GET /api/density[?upload_id=]` returns chromosome-bucketed variant density from a materialized `density_summary` table populated at ingest completion — not recomputed on every poll.
 - [ ] **QUERY-05**: The density endpoint accepts an optional `upload_id` to scope results to a single ingest.
 
@@ -156,9 +156,9 @@ Populated 2026-04-23 by `gsd-roadmapper`. Phases defined in `.planning/ROADMAP.m
 | INGEST-10 | Phase 6 — Scope-Parity Closure | Pending |
 | INGEST-11 | Phase 6 — Scope-Parity Closure | Pending |
 | INGEST-12 | Phase 2 — Background-Job Primitive | Pending |
-| QUERY-01 | Phase 1 — Truth-Layer Correctness | Pending |
-| QUERY-02 | Phase 1 — Truth-Layer Correctness | Pending |
-| QUERY-03 | Phase 1 — Truth-Layer Correctness | Pending |
+| QUERY-01 | Phase 1 — Truth-Layer Correctness | Complete |
+| QUERY-02 | Phase 1 — Truth-Layer Correctness | Complete |
+| QUERY-03 | Phase 1 — Truth-Layer Correctness | Complete |
 | QUERY-04 | Phase 4 — Real-Time UX | Pending |
 | QUERY-05 | Phase 4 — Real-Time UX | Pending |
 | AI-01 | Phase 3 — Explanation-Layer Hardening | Pending |

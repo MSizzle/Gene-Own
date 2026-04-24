@@ -35,7 +35,7 @@ Granularity is **coarse** (config.json) → target 6 phases with 1–3 plans eac
   5. `GET /api/variants?high_impact_only=&limit=&offset=` returns a deterministically ordered, clamped (`limit ∈ [1, 500]`) page.
 **Plans**: 4 plans
 Plans:
-- [ ] 01-01-PLAN.md — DAL: get_variant indexed lookup + query_variants offset/tiebreaker; /explain and /variants routes wired
+- [x] 01-01-PLAN.md — DAL: get_variant indexed lookup + query_variants offset/tiebreaker; /explain and /variants routes wired
 - [ ] 01-02-PLAN.md — Upload size cap foundation: MAX_UPLOAD_BYTES in config.py + app/core/upload.py (copy_with_size_cap)
 - [ ] 01-03-PLAN.md — Transactional ingest: process_vcf_file BEGIN/COMMIT/ROLLBACK rewrite + /uploads size-cap wired into routes.py
 - [ ] 01-04-PLAN.md — Schema versioning: schema_meta table + DatabaseVersionError refuse-to-start + main.py lifespan wiring
@@ -109,7 +109,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Truth-Layer Correctness | 0/4 | Planned | - |
+| 1. Truth-Layer Correctness | 1/4 | In Progress|  |
 | 2. Background-Job Primitive | 0/TBD | Not started | - |
 | 3. Explanation-Layer Hardening | 0/TBD | Not started | - |
 | 4. Real-Time UX | 0/TBD | Not started | - |
