@@ -20,29 +20,57 @@ function App() {
   const [focusedChrom, setFocusedChrom] = React.useState<string | null>(null);
 
   const refresh = React.useCallback(async () => {
+    const ctl = new AbortController();
     const uploadParams = selectedUpload ? `?upload_id=${selectedUpload}` : "";
-    const [uploadsRes, variantsRes, densityRes, diagnosticsRes] = await Promise.all([
-      fetch("/api/uploads"),
-      fetch(`/api/variants${uploadParams}${uploadParams ? "&" : "?"}high_impact_only=false&limit=80`),
-      fetch(`/api/density${uploadParams}`),
-      fetch("/api/diagnostics")
+    const opts = { signal: ctl.signal };
+
+    const results = await Promise.allSettled([
+      fetch("/api/uploads", opts).then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      }),
+      fetch(
+        `/api/variants${uploadParams}${uploadParams ? "&" : "?"}high_impact_only=false&limit=80`,
+        opts
+      ).then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      }),
+      fetch(`/api/density${uploadParams}`, opts).then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      }),
+      fetch("/api/diagnostics", opts).then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      }),
     ]);
 
-    const uploadsJson = await uploadsRes.json();
-    const variantsJson = await variantsRes.json();
-    const densityJson = await densityRes.json();
-    const diagnosticsJson = await diagnosticsRes.json();
+    // Per D-15: only update state if the fetch succeeded.
+    // Rejected entries keep prior state — no empty-list flash on transient failures.
+    if (results[0].status === "fulfilled") setUploads(results[0].value.uploads ?? []);
+    if (results[1].status === "fulfilled") setVariants(results[1].value.variants ?? []);
+    if (results[2].status === "fulfilled") setDensity(results[2].value.density ?? []);
+    if (results[3].status === "fulfilled") setDiagnostics(results[3].value);
 
-    setUploads(uploadsJson.uploads ?? []);
-    setVariants(variantsJson.variants ?? []);
-    setDensity(densityJson.density ?? []);
-    setDiagnostics(diagnosticsJson);
+    // Return the abort function so the useEffect can cancel in-flight requests on cleanup.
+    return () => ctl.abort();
   }, [selectedUpload]);
 
   React.useEffect(() => {
-    refresh();
-    const timer = window.setInterval(refresh, 3000);
-    return () => window.clearInterval(timer);
+    let cleanup = () => {};
+    const run = async () => {
+      cleanup = (await refresh()) ?? (() => {});
+    };
+    run();
+    const timer = window.setInterval(() => {
+      cleanup();
+      run();
+    }, 3000);
+    return () => {
+      cleanup();
+      window.clearInterval(timer);
+    };
   }, [refresh]);
 
   async function uploadFile(event: React.ChangeEvent<HTMLInputElement>) {
