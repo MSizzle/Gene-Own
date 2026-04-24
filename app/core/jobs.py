@@ -7,6 +7,7 @@ import anyio
 import anyio.abc
 
 from app.core.config import DATA_DIR, UPLOAD_DIR, UPLOAD_RETENTION_HOURS
+from app.core.database import get_connection
 from app.core.vcf_parser import process_vcf_file
 
 logger = logging.getLogger(__name__)
@@ -78,3 +79,30 @@ def sweep_stale_upload_files(ttl_hours: float | None = None) -> int:
     if deleted > 0:
         logger.info("TTL sweep deleted %d stale upload(s)", deleted)
     return deleted
+
+
+def reconcile_orphaned_uploads() -> int:
+    """Re-label queued/processing rows as failed on startup (PLAT-03).
+
+    Idempotent: first boot after a kill -9 moves orphans; every subsequent boot
+    is a no-op because no rows remain in those states.
+
+    Returns the number of rows re-labeled (useful for test introspection; Phase 5).
+    """
+    with get_connection() as con:
+        before = con.execute(
+            "SELECT COUNT(*) FROM uploads WHERE status IN ('queued', 'processing')"
+        ).fetchone()[0]
+        if before == 0:
+            return 0
+        con.execute(
+            """
+            UPDATE uploads
+               SET status = 'failed',
+                   error_message = 'Ingest interrupted by server restart.',
+                   next_steps = 'Ingest was interrupted by a server restart. Re-upload to retry.'
+             WHERE status IN ('queued', 'processing')
+            """
+        )
+    logger.info("Reconciled %d orphaned upload(s) to failed", before)
+    return before
