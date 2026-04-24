@@ -1,10 +1,23 @@
 import json
+import logging
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from typing import Any, Iterator
 
 import duckdb
 
 from app.core.config import DB_PATH, ensure_local_storage
+
+logger = logging.getLogger(__name__)
+
+
+class DatabaseVersionError(RuntimeError):
+    pass
+
+
+def _major_minor(version: str) -> tuple[int, int]:
+    parts = version.split(".")
+    return int(parts[0]), int(parts[1])
 
 
 def rows_to_dicts(con: duckdb.DuckDBPyConnection) -> list[dict[str, Any]]:
@@ -67,6 +80,44 @@ def initialize_database() -> None:
             ON variants(upload_id)
             """
         )
+
+        # PLAT-02: schema_meta table (D-14)
+        con.execute(
+            """
+            CREATE TABLE IF NOT EXISTS schema_meta (
+                schema_version INT NOT NULL,
+                duckdb_version_at_create TEXT NOT NULL,
+                applied_at TIMESTAMP NOT NULL DEFAULT now()
+            )
+            """
+        )
+
+        # PLAT-01 + D-03: read schema_meta, seed if absent (brownfield), refuse on mismatch.
+        rows = con.execute(
+            "SELECT schema_version, duckdb_version_at_create FROM schema_meta LIMIT 1"
+        ).fetchall()
+
+        if not rows:
+            # New DB or pre-versioning DB: seed once (D-03).
+            con.execute(
+                "INSERT INTO schema_meta (schema_version, duckdb_version_at_create) VALUES (?, ?)",
+                [1, duckdb.__version__],
+            )
+            logger.warning(
+                "Seeded schema_meta for pre-versioning database. "
+                "Future mismatches will refuse to start per PLAT-01."
+            )
+        else:
+            stored_version = rows[0][1]
+            if _major_minor(stored_version) != _major_minor(duckdb.__version__):
+                ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+                raise DatabaseVersionError(
+                    f"Refusing to start: app/data/helixarchive.duckdb was created with "
+                    f"DuckDB v{stored_version}; this process uses v{duckdb.__version__}. "
+                    f"Move the file aside "
+                    f"(mv app/data/helixarchive.duckdb app/data/helixarchive.duckdb.bak-{ts}) "
+                    f"or export first, then restart."
+                )
 
 
 def create_upload(upload_id: str, filename: str) -> None:
