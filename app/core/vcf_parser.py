@@ -251,7 +251,10 @@ def parse_qual(value: str) -> float | None:
     if value in {"", "."}:
         return None
     try:
-        return float(value)
+        result = float(value)
+        # D-04: Coerce non-finite floats (nan, +inf, -inf) to None.
+        # Non-finite values break JSON serialization and DuckDB DOUBLE semantics.
+        return result if math.isfinite(result) else None
     except ValueError:
         return None
 
