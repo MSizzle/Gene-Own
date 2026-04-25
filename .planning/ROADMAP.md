@@ -116,7 +116,12 @@ Plans:
   3. `test_health_metadata_shape` passes without xfail — `GET /api/health` returns `{ok, disclaimer, version, git_sha, started_at, build_id}` (PLAT-05 full closure for this endpoint; other PLAT-05 aspects remain Phase 6).
   4. No Phase 5 tests regress; `make test` stays green (95 → 99 pass, 4 → 0 xfail).
   5. Phase 6 scope document updated: any REQ-IDs fully closed by 5.1 removed from Phase 6 plan scope to prevent duplicate work.
-**Plans**: TBD.
+**Plans**: 4 plans
+Plans:
+- [ ] 05.1-01-PLAN.md — INGEST-07: extend parse_vcf_line + iter_vcf_records for FORMAT/sample capture; _row_to_params DAL injection; xfail flip + round-trip test
+- [ ] 05.1-02-PLAN.md — INGEST-11: parse_qual math.isfinite() coercion; xfail flips + test_qual_neg_inf_coerced
+- [ ] 05.1-03-PLAN.md — PLAT-05: new app/core/build_info.py; health() 6-field response; xfail flip
+- [ ] 05.1-04-PLAN.md — Scope cleanup: ROADMAP.md + REQUIREMENTS.md traceability update
 
 ### Phase 6: Scope-Parity Closure
 **Goal**: Every remaining gap between `genown_initial_scope.md` and the as-built code is closed — broader VCF record support, privacy defaults, observability, branding, deps hygiene, and a verified clean-checkout run-book.
