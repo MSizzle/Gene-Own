@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 05.1 context gathered
-last_updated: "2026-04-25T04:30:03.809Z"
-last_activity: 2026-04-25 -- Phase 05.1 planning complete
+stopped_at: Phase 05.1 Plan 01 complete
+last_updated: "2026-04-25T05:06:00.000Z"
+last_activity: 2026-04-25 -- Phase 05.1 Plan 01 executed (INGEST-07 multi-sample FORMAT closure)
 progress:
   total_phases: 7
   completed_phases: 5
@@ -21,14 +21,15 @@ progress:
 See: `.planning/PROJECT.md` (updated 2026-04-23)
 
 **Core value:** Deterministic, high-fidelity VCF parsing and reporting first; LLM explanation is additive and never authoritative.
-**Current focus:** Phase 05 — Pluggable Annotator Registry + Test Suite (COMPLETE — 4/4 plans done)
+**Current focus:** Phase 05.1 — escalate-bug-closure
 
 ## Current Position
 
-Phase: 05 (Pluggable Annotator Registry + Test Suite) — COMPLETE (4/4 plans)
+Phase: 05.1 (escalate-bug-closure) — EXECUTING
+Plan: 2 of 4
 Previous phase: 04 (Real-Time UX) — COMPLETE
-Status: Ready to execute
-Last activity: 2026-04-25 -- Phase 05.1 planning complete
+Status: Executing Phase 05.1
+Last activity: 2026-04-25 -- Phase 05.1 Plan 01 complete (INGEST-07 sliver closed)
 
 Progress: `[████████░░]` 86% of planned plans (12/14 complete)
 
@@ -118,6 +119,9 @@ Recent/entering-state decisions affecting current work:
 - **Plan 05-03 litellm mock path:** `litellm.completion` (package root) — `ai.py` does a lazy `import litellm` inside `explain_variant`'s body; patching the package-level name intercepts the call correctly.
 - **Plan 05-03 DAL source inspection:** BEGIN/ROLLBACK assertions target `vcf_parser.py` (not `database.py`) — the ingest transaction is managed in `process_vcf_file`, not in the DAL module.
 - **Plan 05-03 ESCALATE-5.1 bugs found:** INGEST-07 (multi-sample FORMAT silently dropped), INGEST-11 (QUAL=nan → float nan, QUAL=inf → float inf), PLAT-05 (health missing version/git_sha/started_at/build_id). All escalated via pytest.xfail — NOT fixed inline per D-07.
+- **Plan 05.1-01 D-01:** _format/_samples folded into info_json blob under reserved keys; schema_meta.schema_version NOT bumped. _row_to_params shallow-copies info dict before injection.
+- **Plan 05.1-01 D-02/D-03:** parse_vcf_line gains sample_names=None optional param; keys added only for len(columns)>=9; iter_vcf_records captures #CHROM columns[9:] for real sample names; 1-indexed f"sample_{i}" fallback when names absent.
+- **Plan 05.1-01 file location:** _row_to_params lives in vcf_parser.py (not database.py) — plan interfaces header had mislabeled file; code actions were correct.
 
 ### Pending Todos
 
