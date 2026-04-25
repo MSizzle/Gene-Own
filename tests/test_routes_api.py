@@ -73,23 +73,18 @@ def test_health_endpoint_returns_ok(client):
 # ---------------------------------------------------------------------------
 
 def test_health_metadata_shape(client):
-    """GET /api/health must return ok + disclaimer + version + git_sha + started_at + build_id.
-
-    REQ PLAT-05 mandates the full metadata shape. Current implementation only returns
-    {ok, disclaimer} — the additional fields are missing. Escalated to Phase 5.1.
-    """
+    """GET /api/health must return 6-field shape per REQ PLAT-05."""
     response = client.get("/api/health")
+    assert response.status_code == 200
     body = response.json()
-    # These two are present in the current implementation
-    assert "ok" in body, f"'ok' key missing from health response: {body!r}"
-    assert "disclaimer" in body, f"'disclaimer' key missing from health response: {body!r}"
-    # The remaining PLAT-05 fields are absent — xfail with escalation note
-    missing_fields = [f for f in ("version", "git_sha", "started_at", "build_id") if f not in body]
-    if missing_fields:
-        pytest.xfail(
-            f"ESCALATE-5.1: PLAT-05 — health endpoint missing required metadata fields: "
-            f"{missing_fields!r}. Current response only has: {list(body.keys())!r}"
-        )
+    required_fields = ("ok", "disclaimer", "version", "git_sha", "started_at", "build_id")
+    missing_fields = [f for f in required_fields if f not in body]
+    assert not missing_fields, f"Health response missing fields: {missing_fields!r}"
+    assert body["ok"] is True
+    assert isinstance(body["version"], str) and len(body["version"]) > 0
+    assert isinstance(body["git_sha"], str) and len(body["git_sha"]) > 0
+    assert isinstance(body["started_at"], str) and len(body["started_at"]) > 0
+    assert isinstance(body["build_id"], str) and len(body["build_id"]) > 0
 
 
 # ---------------------------------------------------------------------------

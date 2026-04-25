@@ -6,6 +6,7 @@ import anyio
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
 from app.core.ai import explain_variant, ollama_status
+from app.core.build_info import VERSION, GIT_SHA, STARTED_AT, BUILD_ID
 from app.core.config import MAX_UPLOAD_BYTES, RESEARCH_DISCLAIMER, UPLOAD_DIR, ensure_local_storage
 from app.core.database import (
     create_upload,
@@ -29,7 +30,14 @@ router = APIRouter()
 
 @router.get("/health")
 def health() -> dict[str, Any]:
-    return {"ok": True, "disclaimer": RESEARCH_DISCLAIMER}
+    return {
+        "ok": True,
+        "disclaimer": RESEARCH_DISCLAIMER,
+        "version": VERSION,
+        "git_sha": GIT_SHA,
+        "started_at": STARTED_AT,
+        "build_id": BUILD_ID,
+    }
 
 
 @router.post("/uploads")
