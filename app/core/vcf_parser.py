@@ -1,6 +1,7 @@
 import gzip
 import json
 import logging
+import math
 import uuid
 from pathlib import Path
 from typing import Any, Iterator
@@ -179,6 +180,7 @@ def process_vcf_file(
 def iter_vcf_records(file_path: Path) -> Iterator[dict[str, Any]]:
     opener = gzip.open if file_path.suffix == ".gz" else open
     saw_header = False
+    sample_names: list[str] = []
     with opener(file_path, "rt", encoding="utf-8", errors="replace") as handle:
         for line in handle:
             line = line.strip()
@@ -187,16 +189,18 @@ def iter_vcf_records(file_path: Path) -> Iterator[dict[str, Any]]:
             if line.startswith("##"):
                 continue
             if line.startswith("#CHROM"):
+                # D-03: Capture sample names from header for parse_vcf_line
+                sample_names = line.split("\t")[9:]
                 saw_header = True
                 continue
             if line.startswith("#"):
                 continue
             if not saw_header:
                 raise VCFParseError("VCF header row '#CHROM' was not found before records.")
-            yield parse_vcf_line(line)
+            yield parse_vcf_line(line, sample_names=sample_names or None)
 
 
-def parse_vcf_line(line: str) -> dict[str, Any]:
+def parse_vcf_line(line: str, sample_names: list[str] | None = None) -> dict[str, Any]:
     columns = line.split("\t")
     if len(columns) < 8:
         raise VCFParseError("VCF record has fewer than 8 columns.")
@@ -207,7 +211,7 @@ def parse_vcf_line(line: str) -> dict[str, Any]:
     except ValueError as exc:
         raise VCFParseError(f"Invalid VCF position: {pos}") from exc
 
-    return {
+    result: dict[str, Any] = {
         "chrom": chrom,
         "pos": parsed_pos,
         "record_id": None if record_id == "." else record_id,
@@ -217,6 +221,22 @@ def parse_vcf_line(line: str) -> dict[str, Any]:
         "filter": parse_filter(filters),
         "info": parse_info(info),
     }
+
+    # D-01/D-02/D-03: Capture FORMAT + sample columns only when present
+    if len(columns) >= 10:
+        result["format"] = columns[8]
+        fmt_keys = columns[8].split(":")
+        samples = []
+        for i, sample_col in enumerate(columns[9:], start=1):
+            name = sample_names[i - 1] if sample_names and i - 1 < len(sample_names) else f"sample_{i}"
+            samples.append({name: dict(zip(fmt_keys, sample_col.split(":")))})
+        result["samples"] = samples
+    elif len(columns) == 9:
+        # FORMAT present, no sample columns
+        result["format"] = columns[8]
+        result["samples"] = []
+
+    return result
 
 
 def parse_qual(value: str) -> float | None:
