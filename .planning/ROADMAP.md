@@ -19,7 +19,7 @@ Granularity is **coarse** (config.json) → target 6 phases with 1–3 plans eac
 - [x] **Phase 3: Explanation-Layer Hardening** — Injection-hardened LLM payload (whitelist + `<variant>` delimiter + JSON), fortified system prompt, refusal/forbidden-verb UX, correct LiteLLM Ollama integration. (completed 2026-04-24)
 - [x] **Phase 4: Real-Time UX** — SSE progress endpoint, materialized density cache with `upload_id` scoping, polling hardening with `AbortController`, CORS middleware removed, cache-control hygiene. (completed 2026-04-24)
 - [ ] **Phase 5: Pluggable Annotator Registry + Test Suite** — Module-level `ANNOTATORS` registry with `@register` decorator; pytest + vitest suites covering everything landed in Phases 1–4.
-- [ ] **Phase 5.1: ESCALATE-5.1 Bug Closure** *(INSERTED)* — Close 4 Phase 1-4 bugs surfaced by Phase 5 tests: INGEST-07 (multi-sample FORMAT dropped), INGEST-11 (QUAL=nan/+inf not coerced), PLAT-05 (`/api/health` missing metadata fields). Flip corresponding `pytest.xfail` markers to passing tests.
+- [x] **Phase 5.1: ESCALATE-5.1 Bug Closure** *(INSERTED)* — Close 4 Phase 1-4 bugs surfaced by Phase 5 tests: INGEST-07 (multi-sample FORMAT dropped), INGEST-11 (QUAL=nan/+inf not coerced), PLAT-05 (`/api/health` missing metadata fields). Flip corresponding `pytest.xfail` markers to passing tests. (completed 2026-04-25)
 - [ ] **Phase 6: Scope-Parity Closure** — Broader VCF record support, Prometheus watermark, persistent disclaimer, sample-name masking, Diagnostics surfaces, `/api/health` metadata, structured logging, pinned deps without `pysam`/`vcfpy`, verified clean-checkout run-book.
 
 ## Phase Details
@@ -118,19 +118,19 @@ Plans:
   5. Phase 6 scope document updated: any REQ-IDs fully closed by 5.1 removed from Phase 6 plan scope to prevent duplicate work.
 **Plans**: 4 plans
 Plans:
-- [ ] 05.1-01-PLAN.md — INGEST-07: extend parse_vcf_line + iter_vcf_records for FORMAT/sample capture; _row_to_params DAL injection; xfail flip + round-trip test
-- [ ] 05.1-02-PLAN.md — INGEST-11: parse_qual math.isfinite() coercion; xfail flips + test_qual_neg_inf_coerced
-- [ ] 05.1-03-PLAN.md — PLAT-05: new app/core/build_info.py; health() 6-field response; xfail flip
-- [ ] 05.1-04-PLAN.md — Scope cleanup: ROADMAP.md + REQUIREMENTS.md traceability update
+- [x] 05.1-01-PLAN.md — INGEST-07: extend parse_vcf_line + iter_vcf_records for FORMAT/sample capture; _row_to_params DAL injection; xfail flip + round-trip test
+- [x] 05.1-02-PLAN.md — INGEST-11: parse_qual math.isfinite() coercion; xfail flips + test_qual_neg_inf_coerced
+- [x] 05.1-03-PLAN.md — PLAT-05: new app/core/build_info.py; health() 6-field response; xfail flip
+- [x] 05.1-04-PLAN.md — Scope cleanup: ROADMAP.md + REQUIREMENTS.md traceability update
 
 ### Phase 6: Scope-Parity Closure
 **Goal**: Every remaining gap between `genown_initial_scope.md` and the as-built code is closed — broader VCF record support, privacy defaults, observability, branding, deps hygiene, and a verified clean-checkout run-book.
 **Depends on**: Phases 1–5 (scope-parity items assume the hardened truth layer, job primitive, explanation layer, real-time UX, and tests are already in place).
-**Requirements**: INGEST-06, INGEST-07, INGEST-08, INGEST-09, INGEST-10, INGEST-11, UI-06, UI-07, UI-08, UI-09, UI-10, PLAT-05, PLAT-06, PLAT-07, PLAT-10, SAFE-01, SAFE-03, DELV-01, DELV-02, DELV-04, DELV-05
+**Requirements**: INGEST-06, INGEST-07 (Phase 5.1 closed multi-sample FORMAT sliver; symbolic ALT / breakend / typed INFO remain), INGEST-08, INGEST-09, INGEST-10, INGEST-11 (Phase 5.1 closed coercion sliver; counter + Diagnostics surfacing remain), UI-06, UI-07, UI-08, UI-09, UI-10, PLAT-05 (closed in Phase 5.1; UI surfacing remains via UI-06), PLAT-06, PLAT-07, PLAT-10, SAFE-01, SAFE-03, DELV-01, DELV-02, DELV-04, DELV-05
 **Success Criteria** (what must be TRUE):
-  1. Uploading a VCF containing symbolic ALTs (`<DEL>`, `<INS>`, `<DUP>`, `<INV>`, breakends `[chr:pos[`), multi-sample FORMAT columns, INFO flag-only keys, typed INFO values, and a deliberately truncated `.vcf.gz` classifies each case correctly and surfaces per-outcome counters (`numeric` / `missing_dot` / `nan_inf_coerced` / `unparseable`) on the Diagnostics screen; the truncated gzip is marked `failed` with "file appears truncated" — never `completed`.
+  1. Uploading a VCF containing symbolic ALTs (`<DEL>`, `<INS>`, `<DUP>`, `<INV>`, breakends `[chr:pos[`), multi-sample FORMAT columns (basic capture closed in Phase 5.1; full structured surfacing here), INFO flag-only keys, typed INFO values, and a deliberately truncated `.vcf.gz` classifies each case correctly and surfaces per-outcome counters (`numeric` / `missing_dot` / `nan_inf_coerced` (coercion logic closed in Phase 5.1; counter surfacing here) / `unparseable`) on the Diagnostics screen; the truncated gzip is marked `failed` with "file appears truncated" — never `completed`.
   2. Every view of the SPA shows the persistent bottom-center disclaimer ("For Research and Educational Use Only. Not for Clinical or Diagnostic Use.") and the subtle Prometheus watermark in the bottom-right; multi-sample VCFs default-mask sample names to `Sample 1`, `Sample 2`, … with a per-session opt-in toggle to reveal the originals; error toasts show "What went wrong" / "Next steps" copy from the server's `next_steps` field — never a raw stack trace.
-  3. `GET /api/health` returns `{ok, disclaimer, version, git_sha, started_at, build_id}`; starting on an occupied port 3003 prints a human-readable "Port 3003 already in use — set PORT=… or stop the other process" message; every module under `app/core/*.py` and `app/api/*.py` uses `logger = logging.getLogger(__name__)` with no `print` calls in backend source; absolute filesystem paths are rewritten via `Path.relative_to(DATA_DIR)` before being logged or returned in API error bodies.
+  3. `GET /api/health` returns `{ok, disclaimer, version, git_sha, started_at, build_id}` (endpoint shape closed in Phase 5.1; this criterion verifies the full integration including Diagnostics tab surfacing via UI-06); starting on an occupied port 3003 prints a human-readable "Port 3003 already in use — set PORT=… or stop the other process" message; every module under `app/core/*.py` and `app/api/*.py` uses `logger = logging.getLogger(__name__)` with no `print` calls in backend source; absolute filesystem paths are rewritten via `Path.relative_to(DATA_DIR)` before being logged or returned in API error bodies.
   4. An architectural lint (or test) asserts that no module outside `app/core/ai.py` imports `requests`, `httpx.Client`, or `urllib.request`; `requirements.txt` and `app/web/package.json` contain zero telemetry / Sentry / analytics SDKs; `class-variance-authority` is removed from `app/web/package.json`; `requirements.txt` pins `fastapi>=0.115,<1.0`, `uvicorn[standard]>=0.30,<1.0`, `duckdb>=1.4,<2`, `litellm>=1.80,<2`, `httpx>=0.27,<1.0`, `python-multipart>=0.0.9` and does **not** include `pysam` or `vcfpy`.
   5. On a clean machine: `python3 -m venv .venv` → `.venv/bin/pip install -r requirements.txt` → `cd app/web && npm install && npm run build && cd ../..` → `.venv/bin/python main.py` starts the server on `http://127.0.0.1:3003` without any compiler toolchain, and a human can follow the README end-to-end: ingest `examples/sample.vcf` → click a Finding Card → see an explanation → view Diagnostics.
 **Plans**: TBD (target 3: VCF parser hardening + Diagnostics counters; UI polish — watermark, disclaimer, sample masking, error-toast copy; platform hygiene — health metadata, logging, port-collision message, path rewriting, architectural lint, deps hygiene, run-book verification).
@@ -147,7 +147,7 @@ Plans:
 | 3. Explanation-Layer Hardening | 2/2 | Complete    | 2026-04-24 |
 | 4. Real-Time UX | 3/3 | Complete    | 2026-04-24 |
 | 5. Pluggable Annotator Registry + Test Suite | 4/4 | Complete    | 2026-04-24 |
-| 5.1. ESCALATE-5.1 Bug Closure *(INSERTED)* | 0/TBD | Not started | - |
+| 5.1. ESCALATE-5.1 Bug Closure *(INSERTED)* | 4/4 | Complete | 2026-04-25 |
 | 6. Scope-Parity Closure | 0/TBD | Not started | - |
 
 ## Coverage
