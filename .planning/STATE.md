@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 05.1 Plan 03 complete
-last_updated: "2026-04-25T13:22:00Z"
-last_activity: 2026-04-25 -- Phase 05.1 Plan 03 executed (PLAT-05 health endpoint 6-field shape closure)
+stopped_at: Phase 05.1 Plan 04 complete — Phase 5.1 fully closed
+last_updated: "2026-04-25T13:26:00Z"
+last_activity: 2026-04-25 -- Phase 05.1 Plan 04 executed (doc-only: ROADMAP Phase 6 scope annotations + REQUIREMENTS PLAT-05 traceability)
 progress:
   total_phases: 7
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 19
-  completed_plans: 17
-  percent: 89
+  completed_plans: 18
+  percent: 95
 ---
 
 # Project State
@@ -25,13 +25,14 @@ See: `.planning/PROJECT.md` (updated 2026-04-23)
 
 ## Current Position
 
-Phase: 05.1 (escalate-bug-closure) — EXECUTING
-Plan: 4 of 4
-Previous phase: 04 (Real-Time UX) — COMPLETE
-Status: Executing Phase 05.1
-Last activity: 2026-04-25 -- Phase 05.1 Plan 03 complete (PLAT-05 health endpoint 6-field shape closed)
+Phase: 05.1 (escalate-bug-closure) — COMPLETE
+Plan: 4 of 4 (all complete)
+Previous phase: 05 (Pluggable Annotator Registry + Test Suite) — COMPLETE
+Next phase: 06 (Scope-Parity Closure)
+Status: Phase 05.1 complete; ready for Phase 6
+Last activity: 2026-04-25 -- Phase 05.1 Plan 04 complete (ROADMAP + REQUIREMENTS traceability annotations)
 
-Progress: `[█████████░]` 89% of planned plans (17/19 complete)
+Progress: `[█████████░]` 95% of planned plans (18/19 complete)
 
 ## Performance Metrics
 
@@ -127,6 +128,7 @@ Recent/entering-state decisions affecting current work:
 - **Plan 05.1-03 D-05/D-06:** New app/core/build_info.py: VERSION hardcoded "1.0.0"; GIT_SHA via subprocess.run list-form with timeout=2.0+fallback; STARTED_AT UTC ISO-8601 at import; BUILD_ID = version+sha7 or version+dev. Single logger.info on unknown-git-sha path only.
 - **Plan 05.1-03 D-06 __init__.py:** app/__init__.py uses hardcoded __version__ = "1.0.0" (NOT imported from build_info) to avoid startup-side-effect chain; values kept mirrored manually.
 - **Plan 05.1-03 D-07/D-09:** health() returns 6-field plain dict (no pydantic); test_health_metadata_shape ESCALATE-5.1 xfail replaced with direct assertions on all 6 fields. PLAT-05 fully closed.
+- **Plan 05.1-04 D-10:** ROADMAP.md Phase 6 Requirements annotated with verbatim D-10 parentheticals for INGEST-07/11/PLAT-05. PLAT-05 removed from Phase 6 Distribution count (21→20) and Coverage table Phase 6 column; placed in Phase 5 column with *(5.1)* annotation. INGEST-07/11 stay Pending with sliver-closure notes. Phase 5.1 summary checkbox and progress table updated to Complete 2026-04-25.
 
 ### Pending Todos
 
@@ -156,7 +158,7 @@ Items carried forward from prior work (catalogued at rebuild start):
 
 ## Session Continuity
 
-Last session: 2026-04-25T13:22:00Z
-Stopped at: Phase 05.1 Plan 03 complete (PLAT-05 health endpoint metadata closed)
-Resume file: .planning/phases/05.1-escalate-bug-closure/05.1-03-SUMMARY.md
-Next action (autonomous): Execute Plan 05.1-04 (Phase 6 scope doc-update: ROADMAP + REQUIREMENTS annotations).
+Last session: 2026-04-25T13:26:00Z
+Stopped at: Phase 05.1 Plan 04 complete — Phase 5.1 fully closed
+Resume file: .planning/phases/05.1-escalate-bug-closure/05.1-04-SUMMARY.md
+Next action (autonomous): Execute Phase 6 (Scope-Parity Closure) via /gsd-plan-phase 6 or /gsd-execute-phase 6.
