@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 05.1 Plan 01 complete
-last_updated: "2026-04-25T05:06:00.000Z"
-last_activity: 2026-04-25 -- Phase 05.1 Plan 01 executed (INGEST-07 multi-sample FORMAT closure)
+stopped_at: Phase 05.1 Plan 02 complete
+last_updated: "2026-04-25T13:13:47Z"
+last_activity: 2026-04-25 -- Phase 05.1 Plan 02 executed (INGEST-11 QUAL nan/inf coercion closure)
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 19
-  completed_plans: 15
-  percent: 79
+  completed_plans: 16
+  percent: 84
 ---
 
 # Project State
@@ -26,10 +26,10 @@ See: `.planning/PROJECT.md` (updated 2026-04-23)
 ## Current Position
 
 Phase: 05.1 (escalate-bug-closure) — EXECUTING
-Plan: 2 of 4
+Plan: 3 of 4
 Previous phase: 04 (Real-Time UX) — COMPLETE
 Status: Executing Phase 05.1
-Last activity: 2026-04-25 -- Phase 05.1 Plan 01 complete (INGEST-07 sliver closed)
+Last activity: 2026-04-25 -- Phase 05.1 Plan 02 complete (INGEST-11 QUAL nan/inf coercion sliver closed)
 
 Progress: `[████████░░]` 86% of planned plans (12/14 complete)
 
@@ -122,6 +122,8 @@ Recent/entering-state decisions affecting current work:
 - **Plan 05.1-01 D-01:** _format/_samples folded into info_json blob under reserved keys; schema_meta.schema_version NOT bumped. _row_to_params shallow-copies info dict before injection.
 - **Plan 05.1-01 D-02/D-03:** parse_vcf_line gains sample_names=None optional param; keys added only for len(columns)>=9; iter_vcf_records captures #CHROM columns[9:] for real sample names; 1-indexed f"sample_{i}" fallback when names absent.
 - **Plan 05.1-01 file location:** _row_to_params lives in vcf_parser.py (not database.py) — plan interfaces header had mislabeled file; code actions were correct.
+- **Plan 05.1-02 D-04:** parse_qual coerces nan/+inf/-inf to None via math.isfinite() after float() conversion; no counter or Diagnostics surfacing (Phase 6 scope per ROADMAP "(partial)").
+- **Plan 05.1-02 D-09:** test_qual_nan_coerced and test_qual_inf_coerced xfail markers replaced with direct assertions; test_qual_neg_inf_coerced added as new dedicated test.
 
 ### Pending Todos
 
@@ -151,8 +153,7 @@ Items carried forward from prior work (catalogued at rebuild start):
 
 ## Session Continuity
 
-Last session: 2026-04-25T03:54:42.135Z
-Stopped at: Phase 05.1 context gathered
-Resume file: .planning/phases/05.1-escalate-bug-closure/05.1-CONTEXT.md
-Next action (autonomous): Execute Phase 6 (Scope-Parity Closure) — run `/gsd-plan-phase 6` then execute.
-Next action (manual user follow-up): Consider `/gsd-insert-phase 5.1` to scope INGEST-07 + INGEST-11 + PLAT-05 fixes before Phase 6.
+Last session: 2026-04-25T13:13:47Z
+Stopped at: Phase 05.1 Plan 02 complete (INGEST-11 closed)
+Resume file: .planning/phases/05.1-escalate-bug-closure/05.1-02-SUMMARY.md
+Next action (autonomous): Execute Plan 05.1-03 (PLAT-05 health metadata shape).
