@@ -99,3 +99,39 @@ def test_get_variant_indexed_lookup_uses_where_clause():
         "REQ TEST-02 + QUERY-02 violation: 'WHERE variant_id = ?' not found in "
         "app/core/database.py — get_variant must use indexed primary-key lookup."
     )
+
+
+# ---------------------------------------------------------------------------
+# TEST-02.6 — _row_to_params injects _format/_samples into info_json (D-01)
+# ---------------------------------------------------------------------------
+
+def test_info_json_roundtrip_format_samples():
+    """_row_to_params must inject _format/_samples into info_json (D-01 invariant)."""
+    import json as _json  # noqa: PLC0415
+    from app.core.vcf_parser import _row_to_params  # noqa: PLC0415
+    row = {
+        "variant_id": "test-v1",
+        "upload_id": "test-u1",
+        "chrom": "chr1",
+        "pos": 1000,
+        "record_id": None,
+        "ref": "A",
+        "alt": "T",
+        "qual": 60.0,
+        "filter": ["PASS"],
+        "gene": None,
+        "impact": None,
+        "is_high_impact": False,
+        "info": {"DP": "100"},
+        "format": "GT:DP",
+        "samples": [{"SampleA": {"GT": "0/1", "DP": "30"}}],
+    }
+    params = _row_to_params(row)
+    info_json_str = params[-1]  # last param is info_json
+    info_dict = _json.loads(info_json_str)
+    assert "_format" in info_dict, f"_format missing from info_json: {info_dict!r}"
+    assert info_dict["_format"] == "GT:DP"
+    assert "_samples" in info_dict, f"_samples missing from info_json: {info_dict!r}"
+    assert info_dict["_samples"] == [{"SampleA": {"GT": "0/1", "DP": "30"}}]
+    # Verify original INFO key is preserved alongside injected keys
+    assert info_dict.get("DP") == "100"
