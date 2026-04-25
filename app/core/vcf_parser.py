@@ -29,6 +29,14 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::JSON)
 
 
 def _row_to_params(row: dict) -> list:
+    info_dict = dict(row.get("info", {}))  # shallow copy — do not mutate caller's dict
+
+    # D-01: Inject FORMAT + samples into info_json under reserved keys
+    if "format" in row:
+        info_dict["_format"] = row["format"]
+    if "samples" in row:
+        info_dict["_samples"] = row["samples"]
+
     return [
         row["variant_id"],
         row["upload_id"],
@@ -42,7 +50,7 @@ def _row_to_params(row: dict) -> list:
         row.get("gene"),
         row.get("impact"),
         row["is_high_impact"],
-        json.dumps(row.get("info", {}), sort_keys=True),
+        json.dumps(info_dict, sort_keys=True),
     ]
 
 
