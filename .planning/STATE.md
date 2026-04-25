@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 05.1 Plan 02 complete
-last_updated: "2026-04-25T13:13:47Z"
-last_activity: 2026-04-25 -- Phase 05.1 Plan 02 executed (INGEST-11 QUAL nan/inf coercion closure)
+stopped_at: Phase 05.1 Plan 03 complete
+last_updated: "2026-04-25T13:22:00Z"
+last_activity: 2026-04-25 -- Phase 05.1 Plan 03 executed (PLAT-05 health endpoint 6-field shape closure)
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 19
-  completed_plans: 16
-  percent: 84
+  completed_plans: 17
+  percent: 89
 ---
 
 # Project State
@@ -26,12 +26,12 @@ See: `.planning/PROJECT.md` (updated 2026-04-23)
 ## Current Position
 
 Phase: 05.1 (escalate-bug-closure) — EXECUTING
-Plan: 3 of 4
+Plan: 4 of 4
 Previous phase: 04 (Real-Time UX) — COMPLETE
 Status: Executing Phase 05.1
-Last activity: 2026-04-25 -- Phase 05.1 Plan 02 complete (INGEST-11 QUAL nan/inf coercion sliver closed)
+Last activity: 2026-04-25 -- Phase 05.1 Plan 03 complete (PLAT-05 health endpoint 6-field shape closed)
 
-Progress: `[████████░░]` 86% of planned plans (12/14 complete)
+Progress: `[█████████░]` 89% of planned plans (17/19 complete)
 
 ## Performance Metrics
 
@@ -124,6 +124,9 @@ Recent/entering-state decisions affecting current work:
 - **Plan 05.1-01 file location:** _row_to_params lives in vcf_parser.py (not database.py) — plan interfaces header had mislabeled file; code actions were correct.
 - **Plan 05.1-02 D-04:** parse_qual coerces nan/+inf/-inf to None via math.isfinite() after float() conversion; no counter or Diagnostics surfacing (Phase 6 scope per ROADMAP "(partial)").
 - **Plan 05.1-02 D-09:** test_qual_nan_coerced and test_qual_inf_coerced xfail markers replaced with direct assertions; test_qual_neg_inf_coerced added as new dedicated test.
+- **Plan 05.1-03 D-05/D-06:** New app/core/build_info.py: VERSION hardcoded "1.0.0"; GIT_SHA via subprocess.run list-form with timeout=2.0+fallback; STARTED_AT UTC ISO-8601 at import; BUILD_ID = version+sha7 or version+dev. Single logger.info on unknown-git-sha path only.
+- **Plan 05.1-03 D-06 __init__.py:** app/__init__.py uses hardcoded __version__ = "1.0.0" (NOT imported from build_info) to avoid startup-side-effect chain; values kept mirrored manually.
+- **Plan 05.1-03 D-07/D-09:** health() returns 6-field plain dict (no pydantic); test_health_metadata_shape ESCALATE-5.1 xfail replaced with direct assertions on all 6 fields. PLAT-05 fully closed.
 
 ### Pending Todos
 
@@ -153,7 +156,7 @@ Items carried forward from prior work (catalogued at rebuild start):
 
 ## Session Continuity
 
-Last session: 2026-04-25T13:13:47Z
-Stopped at: Phase 05.1 Plan 02 complete (INGEST-11 closed)
-Resume file: .planning/phases/05.1-escalate-bug-closure/05.1-02-SUMMARY.md
-Next action (autonomous): Execute Plan 05.1-03 (PLAT-05 health metadata shape).
+Last session: 2026-04-25T13:22:00Z
+Stopped at: Phase 05.1 Plan 03 complete (PLAT-05 health endpoint metadata closed)
+Resume file: .planning/phases/05.1-escalate-bug-closure/05.1-03-SUMMARY.md
+Next action (autonomous): Execute Plan 05.1-04 (Phase 6 scope doc-update: ROADMAP + REQUIREMENTS annotations).
