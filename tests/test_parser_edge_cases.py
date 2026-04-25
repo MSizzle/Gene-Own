@@ -52,15 +52,16 @@ def test_breakend_alt_parsed():
 # ---------------------------------------------------------------------------
 
 def test_multi_sample_format_preserved():
-    """FORMAT + sample columns must be preserved as JSON-serializable structure.
-
-    The current parser silently drops columns 9+ (FORMAT, sample1, sample2, ...).
-    This violates INGEST-07 (multi-sample support). Escalated to Phase 5.1.
-    """
-    pytest.xfail(
-        "ESCALATE-5.1: INGEST-07 — multi-sample FORMAT columns (col 9+) are silently dropped; "
-        "parse_vcf_line only reads columns[:8] and returns no 'samples' or 'format' key"
-    )
+    """FORMAT + sample columns must be preserved as JSON-serializable structure."""
+    from app.core.vcf_parser import parse_vcf_line  # noqa: PLC0415
+    vcf_line = "chr1\t1000\t.\tA\tT\t60\tPASS\t.\tGT:DP\t0/1:30\t1/1:25\t0/0:42"
+    sample_names = ["SampleA", "SampleB", "SampleC"]
+    result = parse_vcf_line(vcf_line, sample_names=sample_names)
+    assert result["format"] == "GT:DP", f"Expected format 'GT:DP', got {result.get('format')!r}"
+    assert len(result["samples"]) == 3, f"Expected 3 samples, got {len(result['samples'])}"
+    assert result["samples"][0] == {"SampleA": {"GT": "0/1", "DP": "30"}}
+    assert result["samples"][1] == {"SampleB": {"GT": "1/1", "DP": "25"}}
+    assert result["samples"][2] == {"SampleC": {"GT": "0/0", "DP": "42"}}
 
 
 # ---------------------------------------------------------------------------
