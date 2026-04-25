@@ -79,25 +79,9 @@ def test_qual_missing_dot():
 # ---------------------------------------------------------------------------
 
 def test_qual_nan_coerced():
-    """QUAL=nan must be coerced to None, not stored as float('nan').
-
-    float('nan') cannot be round-tripped through standard JSON (json.dumps raises
-    ValueError with ensure_ascii or produces non-standard NaN literal) and is not
-    a valid VCF quality score. The parser should return None for unrepresentable
-    QUAL values.
-    """
+    """QUAL=nan must coerce to None — float('nan') is not JSON-serializable."""
     from app.core.vcf_parser import parse_qual  # noqa: PLC0415
-    import math  # noqa: PLC0415
-    result = parse_qual("nan")
-    if result is None:
-        pass  # Correct — None is the expected sentinel
-    elif isinstance(result, float) and math.isnan(result):
-        pytest.xfail(
-            "ESCALATE-5.1: INGEST-11 — QUAL=nan parsed as float('nan') instead of None; "
-            "float('nan') is not a valid VCF quality score and breaks JSON serialization"
-        )
-    else:
-        raise AssertionError(f"Expected None or nan, got {result!r}")
+    assert parse_qual("nan") is None, f"Expected None for QUAL='nan', got {parse_qual('nan')!r}"
 
 
 # ---------------------------------------------------------------------------
@@ -105,17 +89,16 @@ def test_qual_nan_coerced():
 # ---------------------------------------------------------------------------
 
 def test_qual_inf_coerced():
-    """QUAL=inf must be coerced to None or a finite float, not stored as +inf."""
+    """QUAL=inf and QUAL=-inf must coerce to None — non-finite floats are not DuckDB DOUBLE valid."""
     from app.core.vcf_parser import parse_qual  # noqa: PLC0415
-    import math  # noqa: PLC0415
-    result = parse_qual("inf")
-    if result is None or (isinstance(result, float) and math.isfinite(result)):
-        pass  # Correct
-    else:
-        pytest.xfail(
-            "ESCALATE-5.1: INGEST-11 — QUAL=inf parsed as float('inf') instead of None or "
-            "a finite float; +inf is not a valid VCF quality score and violates DuckDB DOUBLE semantics"
-        )
+    assert parse_qual("inf") is None, f"Expected None for QUAL='inf', got {parse_qual('inf')!r}"
+    assert parse_qual("-inf") is None, f"Expected None for QUAL='-inf', got {parse_qual('-inf')!r}"
+
+
+def test_qual_neg_inf_coerced():
+    """QUAL=-inf must coerce to None — symmetric with +inf coercion (D-04)."""
+    from app.core.vcf_parser import parse_qual  # noqa: PLC0415
+    assert parse_qual("-inf") is None, f"Expected None for QUAL='-inf', got {parse_qual('-inf')!r}"
 
 
 # ---------------------------------------------------------------------------
