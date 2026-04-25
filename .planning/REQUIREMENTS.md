@@ -15,11 +15,11 @@ Milestone scope is a **brownfield fidelity rebuild**. Every v1 requirement below
 - [ ] **INGEST-04**: Ingest of a single file runs inside a single long-lived DuckDB connection wrapped in an explicit `BEGIN` / `COMMIT` transaction. On exception, `ROLLBACK` leaves zero rows for that `upload_id`.
 - [ ] **INGEST-05**: Ingest is idempotent: the Job Manager issues `DELETE FROM variants WHERE upload_id = ?` before streaming so retries never leave duplicate rows.
 - [ ] **INGEST-06**: The VCF parser handles symbolic ALT alleles (`<DEL>`, `<INS>`, `<DUP>`, `<INV>`, breakend `[chr:pos[`/`]chr:pos]` notation) — classified explicitly, not stored as literal strings unmarked.
-- [ ] **INGEST-07**: The VCF parser preserves per-sample FORMAT columns (columns 10+) as a structured JSON blob on the variant row — not silently dropped.
+- [ ] **INGEST-07**: The VCF parser preserves per-sample FORMAT columns (columns 10+) as a structured JSON blob on the variant row — not silently dropped. *(Phase 5.1 closed multi-sample FORMAT capture sliver; symbolic ALT / breakend / typed INFO coercion remain in Phase 6.)*
 - [ ] **INGEST-08**: The VCF parser handles INFO flag-only keys (e.g. `DB`, `SOMATIC`) by storing them as `True` — not raising or storing `None`.
 - [ ] **INGEST-09**: The VCF parser coerces INFO values to their declared type from the `##INFO=<ID=…,Type=…>` header registry (Integer / Float / Flag / Character / String).
 - [ ] **INGEST-10**: The VCF parser detects truncated `.vcf.gz` streams (`zlib.error` / `EOFError` during read, or bytes-consumed < 99% of file size at EOF) and marks the upload `failed` with a "file appears truncated" `next_steps` — not silently `completed`.
-- [ ] **INGEST-11**: The parser counts per-outcome QUAL disposition (`numeric`, `missing_dot`, `nan_inf_coerced`, `unparseable`) and surfaces the counters on the Diagnostics screen.
+- [ ] **INGEST-11**: The parser counts per-outcome QUAL disposition (`numeric`, `missing_dot`, `nan_inf_coerced`, `unparseable`) and surfaces the counters on the Diagnostics screen. *(Phase 5.1 closed nan/inf coercion sliver; counter + Diagnostics surfacing remain in Phase 6.)*
 - [x] **INGEST-12**: The raw upload file under `app/data/uploads/` is deleted on `status = completed` (the authoritative copy lives in DuckDB). Files for `failed` uploads are retained until a startup TTL cleanup purges them.
 
 ### Query
@@ -61,7 +61,7 @@ Milestone scope is a **brownfield fidelity rebuild**. Every v1 requirement below
 - [x] **PLAT-02**: A `schema_meta(schema_version INT, duckdb_version_at_create TEXT, applied_at TIMESTAMP)` table tracks both the application schema version and the DuckDB file-format version.
 - [x] **PLAT-03**: On startup, the Job Manager reconciles orphaned uploads: rows with `status IN ('queued','processing')` are moved to `failed` with `next_steps = "Ingest was interrupted by a server restart. Re-upload to retry."`.
 - [x] **PLAT-04**: On startup, the Job Manager verifies each `completed` upload has ≥ 1 variant row; any violation is re-labeled `corrupted` with a clear diagnostic message.
-- [ ] **PLAT-05**: `GET /api/health` returns `{ok, disclaimer, version, git_sha, started_at, build_id}` — not just `{ok, disclaimer}`.
+- [x] **PLAT-05**: `GET /api/health` returns `{ok, disclaimer, version, git_sha, started_at, build_id}` — not just `{ok, disclaimer}`. *(Completed in Phase 5.1; UI surfacing via UI-06 remains in Phase 6.)*
 - [ ] **PLAT-06**: Each module under `app/core/*.py` and `app/api/*.py` uses `logger = logging.getLogger(__name__)` with INFO-level lines at ingest milestones and WARN on recoverable errors. No `print` calls in backend source.
 - [ ] **PLAT-07**: The server fails fast with a human-readable "Port 3003 already in use — set PORT=… or stop the other process" message when its loopback port is occupied.
 - [x] **PLAT-08**: The CORS middleware is removed; the Vite dev proxy + same-origin production serve plan eliminates the need for it.
@@ -184,7 +184,7 @@ Populated 2026-04-23 by `gsd-roadmapper`. Phases defined in `.planning/ROADMAP.m
 | PLAT-02 | Phase 1 — Truth-Layer Correctness | Complete |
 | PLAT-03 | Phase 2 — Background-Job Primitive | Complete |
 | PLAT-04 | Phase 2 — Background-Job Primitive | Complete |
-| PLAT-05 | Phase 6 — Scope-Parity Closure | Pending |
+| PLAT-05 | Phase 5.1 — ESCALATE-5.1 Bug Closure | Complete (Phase 5.1) |
 | PLAT-06 | Phase 6 — Scope-Parity Closure | Pending |
 | PLAT-07 | Phase 6 — Scope-Parity Closure | Pending |
 | PLAT-08 | Phase 4 — Real-Time UX | Complete (Plan 04-03, 2026-04-24) |
@@ -218,7 +218,7 @@ Populated 2026-04-23 by `gsd-roadmapper`. Phases defined in `.planning/ROADMAP.m
 | Phase 3 — Explanation-Layer Hardening | 10 | AI-01, AI-02, AI-03, AI-04, AI-05, AI-06, AI-07, AI-08, AI-09, SAFE-02 |
 | Phase 4 — Real-Time UX | 9 | QUERY-04, QUERY-05, UI-01, UI-02, UI-03, UI-04, UI-05, PLAT-08, PLAT-09 |
 | Phase 5 — Annotator Registry + Tests | 7 | DELV-03, TEST-01, TEST-02, TEST-03, TEST-04, TEST-05, TEST-06 |
-| Phase 6 — Scope-Parity Closure | 21 | INGEST-06, INGEST-07, INGEST-08, INGEST-09, INGEST-10, INGEST-11, UI-06, UI-07, UI-08, UI-09, UI-10, PLAT-05, PLAT-06, PLAT-07, PLAT-10, SAFE-01, SAFE-03, DELV-01, DELV-02, DELV-04, DELV-05 |
+| Phase 6 — Scope-Parity Closure | 20 | INGEST-06, INGEST-07, INGEST-08, INGEST-09, INGEST-10, INGEST-11, UI-06, UI-07, UI-08, UI-09, UI-10, PLAT-06, PLAT-07, PLAT-10, SAFE-01, SAFE-03, DELV-01, DELV-02, DELV-04, DELV-05 |
 | **Total** | **60** | |
 
 ---
