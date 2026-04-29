@@ -136,7 +136,7 @@ Plans:
 **Plans**: 3 plans (per Phase 6 D-21 layered structure: Truth Layer hardening → UI polish → Platform hygiene + deps + run-book).
 Plans:
 - [x] 06-01-PLAN.md — Truth Layer hardening: ALT classification + INFO header registry + flag-only INFO + truncation sentinel + counter accumulator + `uploads.diagnostics_json` column (closes INGEST-06/07-rem/08/09/10/11-rem)
-- [ ] 06-02-PLAN.md — UI polish: disclaimer + watermark + sample masking + error toast + Diagnostics surfacing + TS type updates (UI-06..UI-10 + PLAT-05 surfacing)
+- [x] 06-02-PLAN.md — UI polish: disclaimer + watermark + sample masking + error toast + Diagnostics surfacing + TS type updates (UI-06..UI-10 + PLAT-05 surfacing)
 - [ ] 06-03-PLAN.md — Platform hygiene + deps + run-book (PLAT-06/07/10 + SAFE-01/03 + DELV-01/02/04/05)
 **Research flag**: **Resolved — deferred.** Gene-symbol search semantics when INFO lacks `GENE` are deferred to V2-Q-01 (SUMMARY.md §Gaps to Resolve #3); this phase closes the parser/UI/deps gaps but does not add gene search.
 
@@ -152,7 +152,7 @@ Plans:
 | 4. Real-Time UX | 3/3 | Complete    | 2026-04-24 |
 | 5. Pluggable Annotator Registry + Test Suite | 4/4 | Complete    | 2026-04-24 |
 | 5.1. ESCALATE-5.1 Bug Closure *(INSERTED)* | 4/4 | Complete | 2026-04-25 |
-| 6. Scope-Parity Closure | 1/3 | In progress | - |
+| 6. Scope-Parity Closure | 2/3 | In progress | - |
 
 ## Coverage
 

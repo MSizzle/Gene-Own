@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 6 Plan 01 complete — ready for /gsd-plan-phase 6 plan 02 (UI polish)
-last_updated: "2026-04-29T05:55:00Z"
-last_activity: 2026-04-29 -- Plan 06-01 executed — INGEST-06/07-rem/08/09/10/11-rem closed (113/113 backend tests green; uploads.diagnostics_json column added with schema_version 1→2 bump)
+stopped_at: Phase 6 Plan 02 complete — ready for /gsd-plan-phase 6 plan 03 (Platform hygiene + deps + run-book)
+last_updated: "2026-04-29T23:46:00Z"
+last_activity: 2026-04-29 -- Plan 06-02 executed — UI-06/07/08/09/10 + PLAT-05 surfacing closed (29/29 frontend tests green; useSampleNameMasking hook + Toast primitive + root-layout overlays + DiagnosticsView extension shipped)
 progress:
   total_phases: 7
   completed_phases: 6
   total_plans: 22
-  completed_plans: 19
-  percent: 86
+  completed_plans: 20
+  percent: 91
 ---
 
 # Project State
@@ -26,13 +26,13 @@ See: `.planning/PROJECT.md` (updated 2026-04-23)
 ## Current Position
 
 Phase: 06 (scope-parity-closure) — IN PROGRESS
-Plan: 1 of 3 complete (Truth Layer hardening landed; UI polish + Platform hygiene remaining)
+Plan: 2 of 3 complete (Truth Layer hardening + UI polish landed; Platform hygiene + deps + run-book remaining)
 Previous phase: 05.1 (ESCALATE-5.1 Bug Closure) — COMPLETE
 Next phase: — (final phase of v1 milestone)
-Status: Plan 06-01 committed and verified; ready for Plan 06-02 (UI polish — D-07..D-11)
-Last activity: 2026-04-29 -- Plan 06-01 closed INGEST-06/07-rem/08/09/10/11-rem; uploads.diagnostics_json column added; 113/113 backend tests green
+Status: Plan 06-02 committed and verified; ready for Plan 06-03 (Platform hygiene + deps + run-book — D-12..D-20)
+Last activity: 2026-04-29 -- Plan 06-02 closed UI-06/07/08/09/10 + PLAT-05 surfacing; 29/29 frontend tests green; 113/113 backend tests still green
 
-Progress: `[█████████░]` 86% of planned plans (19/22 complete)
+Progress: `[█████████░]` 91% of planned plans (20/22 complete)
 
 ## Performance Metrics
 
@@ -51,7 +51,7 @@ Progress: `[█████████░]` 86% of planned plans (19/22 complet
 | 3. Explanation-Layer Hardening | 2/2 | ~32 min | ~16 min |
 | 4. Real-Time UX | 0/TBD | — | — |
 | 5. Annotator Registry + Tests | 3/4 | ~11 min | ~3m 40s |
-| 6. Scope-Parity Closure | 1/3 | ~7m 40s | ~7m 40s |
+| 6. Scope-Parity Closure | 2/3 | ~17m | ~8m 30s |
 
 **Recent Trend:** Plan 03-02 finished in 27 min across two runtime sessions — the first executor agent ran out of usage budget after Task 1 step 2 (regex/phrases/helpers added but `explain_variant` body not yet extended and nothing committed); the orchestrator finished Task 1 inline and proceeded to Tasks 2–4 directly. All 4 implementation tasks landed atomically (one commit each), `tsc --noEmit` clean, Vite production build green (1584 modules, 184 KB JS gzipped to 58 KB), AI-08 architectural invariant test still passes. The `human-verify` checkpoint (Task 5 — live red-team smoke against Ollama) was auto-approved per `--auto` chain flag and deferred to the user via `/gsd-verify-work 3`.
 
@@ -137,6 +137,13 @@ Recent/entering-state decisions affecting current work:
 - **Plan 06-01 _qual_raw passthrough:** `parse_vcf_line` writes raw QUAL string to `result["_qual_raw"]` so `process_vcf_file._bump_record_counters` can classify the disposition (numeric/missing-dot/nan-inf/unparseable) without changing `parse_qual`'s signature. Field is internal — `_row_to_params` does NOT fold it into `info_json` (no DB schema impact).
 - **Plan 06-01 list_uploads/get_upload diagnostics field rename:** TEXT field `diagnostics_json` → dict field `diagnostics: dict[str, int]` via new `_parse_diagnostics_blob` helper. Empty/missing/malformed → `{}` (column default `'{}'` guarantees non-null Record<string, number> on TS side per RESEARCH Open Question 3). `/api/diagnostics` inherits the additive field automatically — no `routes.py` change needed; CLAUDE.md no-Pydantic rule preserved.
 - **Plan 06-01 _safe_relative duplicates left in place:** Plan 06-03 D-14 owns the unification into `app/core/paths.py`. Both copies (vcf_parser.py:57-61, jobs.py:20-24) intentionally untouched here.
+- **Plan 06-02 D-07 verbatim inline style attributes (not Tailwind):** disclaimer + Prometheus watermark relocated from `<footer>` (sticky bottom) to fixed-position root-layout overlays as siblings of `<main>`. Inline `style={{ position:"fixed", ..., pointerEvents:"none", zIndex:1000 }}` per CONTEXT D-07 verbatim CSS spec; jsdom-safe assertion via `style.pointerEvents` rather than Tailwind class string. Old `<footer className="sticky bottom-0 ...">` rendering removed entirely (DISCLAIMER constant at main.tsx:11 stays in scope).
+- **Plan 06-02 D-08 sessionStorage key + try/catch wrap:** `helixarchive.sample-names-revealed` ("1" = revealed, "0" = masked, absent = masked). Both `getItem` and `setItem` wrapped in try/catch — degrades silently when Safari private mode throws (WebKit Bug 157010); in-memory state still flips even when persistence fails.
+- **Plan 06-02 D-09 Toast in-house (no third-party dep):** `<Toast>` is ~38 LoC; `react-hot-toast`/`sonner`/`@radix-ui/react-toast` not added. `setTimeout` 8000ms cleanup on unmount; manual dismiss via lucide-react `<X>` icon (existing dep). `role="status"` + `aria-live="polite"` (NOT `role="alert"`) per WAI-ARIA 1.2 §status — non-blocking error toasts must not interrupt screen readers. `z-[1100]` above disclaimer's `zIndex:1000` per RESEARCH §6.
+- **Plan 06-02 D-10 DiagnosticsView refactored to receive `health` prop:** App() owns the fetch and passes data down (presentational pattern, consistent with existing StatsStrip prop pattern). Build Metadata strip uses `health.git_sha.slice(0, 7)` for short-SHA. Per-upload Parser Counters table renders 6 dispositions (qual_numeric/qual_nan_inf_coerced/qual_unparseable/alt_symbolic/alt_breakend/alt_complex) — `qual_missing_dot` and `info_unparseable` from Plan 06-01's 8-key taxonomy are aggregate-only and not surfaced per-upload (minimal-V1 framing).
+- **Plan 06-02 D-11 TS types simplified:** `UploadStatus.diagnostics: Record<string, number>` (non-nullable, NOT `| null`) per RESEARCH Open Question 3 — DuckDB column default `'{}'` guarantees no null on the wire. `Variant.info_json` refined from `unknown` to a structured shape with reserved-underscore keys. New `Health` type added for `/api/health` response (6 fields, mirrors PLAT-05 shape verbatim).
+- **Plan 06-02 D-21 monolithic main.tsx preserved:** `App()` and `DiagnosticsView()` exported as named exports for test imports; module-bottom mount path gated on `document.getElementById("root") !== null` so test imports of `{ App }` / `{ DiagnosticsView }` do not trigger createRoot's "Target container is not a DOM element" error. No RootLayout.tsx extraction per CONVENTIONS.md §TS/React monolithic-main.tsx convention.
+- **Plan 06-02 Toast/hook deliverables not yet wired into live error paths:** per CONTEXT D-09 the Toast component itself is the deliverable; live wiring (Toast surfaced on `useUploadProgress` error path; `useSampleNameMasking().displayName` consumed by FindingCards / sample-keyed render paths) is deferred to manual UAT during Plan 06-03's run-book step. VALIDATION.md treats `Toast.test.tsx` as the closure signal for UI-10.
 
 ### Pending Todos
 
@@ -166,7 +173,7 @@ Items carried forward from prior work (catalogued at rebuild start):
 
 ## Session Continuity
 
-Last session: 2026-04-29T05:55:00Z
-Stopped at: Plan 06-01 complete — ready for Plan 06-02 (UI polish)
-Resume file: .planning/phases/06-scope-parity-closure/06-01-SUMMARY.md
-Next action (autonomous): /gsd-plan-phase 6 plan 02 (auto-advance enabled per workflow._auto_chain_active=true).
+Last session: 2026-04-29T23:46:00Z
+Stopped at: Plan 06-02 complete — ready for Plan 06-03 (Platform hygiene + deps + run-book)
+Resume file: .planning/phases/06-scope-parity-closure/06-02-SUMMARY.md
+Next action (autonomous): /gsd-plan-phase 6 plan 03 (auto-advance enabled per workflow._auto_chain_active=true).

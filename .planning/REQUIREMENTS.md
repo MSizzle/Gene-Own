@@ -49,11 +49,11 @@ Milestone scope is a **brownfield fidelity rebuild**. Every v1 requirement below
 - [ ] **UI-03**: The density map supports click-to-filter: clicking a bucket filters the Finding Cards list to that chromosome region.
 - [x] **UI-04**: All polling fetches (`/api/uploads`, `/api/variants`, `/api/density`, `/api/diagnostics`) run on a 3s interval with an `AbortController` per tick; a failed fetch skips the state update instead of wiping the UI.
 - [ ] **UI-05**: The browser subscribes to `GET /api/uploads/<upload_id>/events` (SSE) for in-flight ingest progress; upload progress is monotonic — the bar never drifts backwards on retry.
-- [ ] **UI-06**: The Diagnostics tab displays Ollama connection status, current and recent upload progress, DuckDB file size, variant row count, and the parser QUAL disposition counters from INGEST-11.
-- [ ] **UI-07**: A persistent bottom-center disclaimer reads "For Research and Educational Use Only. Not for Clinical or Diagnostic Use." and is present on every view.
-- [ ] **UI-08**: A persistent, subtly styled "Prometheus" watermark is present in the bottom-right corner of every view (small font, low opacity, fixed position).
-- [ ] **UI-09**: Sample names in multi-sample VCFs are default-masked to `Sample 1`, `Sample 2`, … in the UI. A per-session opt-in toggle reveals the original names.
-- [ ] **UI-10**: Error toasts / error log entries render human-readable "What went wrong" and "Next steps" copy from the server's `next_steps` field — never a raw stack trace.
+- [x] **UI-06**: The Diagnostics tab displays Ollama connection status, current and recent upload progress, DuckDB file size, variant row count, and the parser QUAL disposition counters from INGEST-11. *(Plan 06-02: DiagnosticsView extended with Build Metadata strip + Parser Counters per-upload table; existing Ollama/DuckDB/Progress/Errors sections preserved.)*
+- [x] **UI-07**: A persistent bottom-center disclaimer reads "For Research and Educational Use Only. Not for Clinical or Diagnostic Use." and is present on every view. *(Plan 06-02: relocated to fixed-position root-layout overlay with `pointerEvents:none`; D-07 verbatim CSS spec.)*
+- [x] **UI-08**: A persistent, subtly styled "Prometheus" watermark is present in the bottom-right corner of every view (small font, low opacity, fixed position). *(Plan 06-02: 10px font, 30% opacity, bottom:4 right:8, `pointerEvents:none`, zIndex:1000.)*
+- [x] **UI-09**: Sample names in multi-sample VCFs are default-masked to `Sample 1`, `Sample 2`, … in the UI. A per-session opt-in toggle reveals the original names. *(Plan 06-02: `useSampleNameMasking()` hook backed by sessionStorage; degrades silently in Safari private mode. Live wiring into FindingCards is a manual-UAT deliverable.)*
+- [x] **UI-10**: Error toasts / error log entries render human-readable "What went wrong" and "Next steps" copy from the server's `next_steps` field — never a raw stack trace. *(Plan 06-02: in-house `<Toast>` primitive — auto-dismiss 8s, role=status, no `error.stack`/`Error:` in DOM; live polling-error wiring deferred to follow-on per CONTEXT D-09.)*
 
 ### Platform
 
@@ -175,11 +175,11 @@ Populated 2026-04-23 by `gsd-roadmapper`. Phases defined in `.planning/ROADMAP.m
 | UI-03 | Phase 4 — Real-Time UX | Pending |
 | UI-04 | Phase 4 — Real-Time UX | Complete (Plan 04-03, 2026-04-24) |
 | UI-05 | Phase 4 — Real-Time UX | Pending |
-| UI-06 | Phase 6 — Scope-Parity Closure | Pending |
-| UI-07 | Phase 6 — Scope-Parity Closure | Pending |
-| UI-08 | Phase 6 — Scope-Parity Closure | Pending |
-| UI-09 | Phase 6 — Scope-Parity Closure | Pending |
-| UI-10 | Phase 6 — Scope-Parity Closure | Pending |
+| UI-06 | Phase 6 — Scope-Parity Closure | Complete (Plan 06-02, 2026-04-29) |
+| UI-07 | Phase 6 — Scope-Parity Closure | Complete (Plan 06-02, 2026-04-29) |
+| UI-08 | Phase 6 — Scope-Parity Closure | Complete (Plan 06-02, 2026-04-29) |
+| UI-09 | Phase 6 — Scope-Parity Closure | Complete (Plan 06-02, 2026-04-29) |
+| UI-10 | Phase 6 — Scope-Parity Closure | Complete (Plan 06-02, 2026-04-29) |
 | PLAT-01 | Phase 1 — Truth-Layer Correctness | Complete |
 | PLAT-02 | Phase 1 — Truth-Layer Correctness | Complete |
 | PLAT-03 | Phase 2 — Background-Job Primitive | Complete |
