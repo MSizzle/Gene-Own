@@ -7,6 +7,10 @@ export type UploadStatus = {
   high_impact_variants: number;
   error_message?: string | null;
   next_steps?: string | null;
+  // D-11: per-upload parser counters (Phase 6 INGEST-11). Column default '{}'
+  // makes this non-null on the wire (RESEARCH Open Question 3); optional in TS
+  // because older API responses pre-Plan 06-01 may not include the field.
+  diagnostics?: Record<string, number>;
   created_at: string;
   completed_at?: string | null;
 };
@@ -40,7 +44,15 @@ export type Variant = {
   gene?: string | null;
   impact?: string | null;
   is_high_impact: boolean;
-  info_json?: unknown;
+  // D-11: structured nested fields stored under reserved underscore-prefixed
+  // keys (Phase 5.1 _format/_samples + Phase 6 _alt_class/_alt_span).
+  info_json?: {
+    _alt_class?: string;
+    _alt_span?: number;
+    _samples?: Record<string, string>[];
+    _format?: string;
+    [key: string]: unknown;
+  } | null;
 };
 
 export type DensityBin = {
@@ -71,6 +83,16 @@ export type Diagnostics = {
     what_went_wrong?: string | null;
     next_steps: string;
   }[];
+};
+
+// D-11 / PLAT-05: /api/health response shape (6 fields per Phase 5.1).
+export type Health = {
+  ok: boolean;
+  disclaimer: string;
+  version: string;
+  git_sha: string;
+  started_at: string;
+  build_id: string;
 };
 
 export type ExplainResponse = {

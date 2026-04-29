@@ -4,18 +4,19 @@ import { Activity, AlertTriangle, Database, Dna, FileUp, RefreshCw, Sparkles } f
 import { Button } from "./components/ui/button";
 import { FindingCards } from "./components/FindingCards";
 import { SymbolicDnaMap } from "./components/SymbolicDnaMap";
-import type { DensityBin, Diagnostics, ExplainResponse, UploadStatus, Variant } from "./types/api";
+import type { DensityBin, Diagnostics, ExplainResponse, Health, UploadStatus, Variant } from "./types/api";
 import { useUploadProgress } from "./hooks/useUploadProgress";
 import "./styles.css";
 
 const DISCLAIMER = "For Research and Educational Use Only. Not for Clinical or Diagnostic Use.";
 
-function App() {
+export function App() {
   const [tab, setTab] = React.useState<"overview" | "diagnostics">("overview");
   const [uploads, setUploads] = React.useState<UploadStatus[]>([]);
   const [variants, setVariants] = React.useState<Variant[]>([]);
   const [density, setDensity] = React.useState<DensityBin[]>([]);
   const [diagnostics, setDiagnostics] = React.useState<Diagnostics | null>(null);
+  const [health, setHealth] = React.useState<Health | null>(null);
   const [selectedUpload, setSelectedUpload] = React.useState<string | undefined>();
   const [uploading, setUploading] = React.useState(false);
   const [explanations, setExplanations] = React.useState<Record<string, ExplainResponse | string>>({});
@@ -46,6 +47,10 @@ function App() {
         if (!r.ok) throw new Error(String(r.status));
         return r.json();
       }),
+      fetch("/api/health", opts).then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      }),
     ]);
 
     // Per D-15: only update state if the fetch succeeded.
@@ -54,6 +59,7 @@ function App() {
     if (results[1].status === "fulfilled") setVariants(results[1].value.variants ?? []);
     if (results[2].status === "fulfilled") setDensity(results[2].value.density ?? []);
     if (results[3].status === "fulfilled") setDiagnostics(results[3].value);
+    if (results[4].status === "fulfilled") setHealth(results[4].value);
 
     // Return the abort function so the useEffect can cancel in-flight requests on cleanup.
     return () => ctl.abort();
@@ -107,78 +113,111 @@ function App() {
   const highImpact = variants.filter((variant) => variant.is_high_impact);
 
   return (
-    <main className="min-h-screen bg-background text-foreground">
-      <header className="border-b border-border bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 md:flex-row md:items-center md:justify-between">
-          <div>
-            <div className="flex items-center gap-3">
-              <Dna className="h-7 w-7 text-primary" aria-hidden />
-              <h1 className="text-2xl font-semibold tracking-normal">HelixArchive</h1>
+    <>
+      <main className="min-h-screen bg-background text-foreground">
+        <header className="border-b border-border bg-white">
+          <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 md:flex-row md:items-center md:justify-between">
+            <div>
+              <div className="flex items-center gap-3">
+                <Dna className="h-7 w-7 text-primary" aria-hidden />
+                <h1 className="text-2xl font-semibold tracking-normal">HelixArchive</h1>
+              </div>
+              <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+                Local-first VCF research dashboard with deterministic parsing before AI explanation.
+              </p>
             </div>
-            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-              Local-first VCF research dashboard with deterministic parsing before AI explanation.
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+                <FileUp className="h-4 w-4" aria-hidden />
+                {uploading ? "Uploading" : "Upload VCF"}
+                <input className="sr-only" type="file" accept=".vcf,.vcf.gz" onChange={uploadFile} />
+              </label>
+              <Button variant="secondary" onClick={refresh}>
+                <RefreshCw className="h-4 w-4" aria-hidden />
+                Refresh
+              </Button>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">
-              <FileUp className="h-4 w-4" aria-hidden />
-              {uploading ? "Uploading" : "Upload VCF"}
-              <input className="sr-only" type="file" accept=".vcf,.vcf.gz" onChange={uploadFile} />
-            </label>
-            <Button variant="secondary" onClick={refresh}>
-              <RefreshCw className="h-4 w-4" aria-hidden />
-              Refresh
-            </Button>
+        </header>
+
+        <section className="mx-auto max-w-7xl px-4 py-6 pb-12">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex rounded-md border border-border bg-white p-1">
+              <button className={`tab-button ${tab === "overview" ? "active" : ""}`} onClick={() => setTab("overview")}>
+                Overview
+              </button>
+              <button className={`tab-button ${tab === "diagnostics" ? "active" : ""}`} onClick={() => setTab("diagnostics")}>
+                Diagnostics
+              </button>
+            </div>
+            <select
+              className="h-10 rounded-md border border-border bg-white px-3 text-sm"
+              value={selectedUpload ?? ""}
+              onChange={(event) => setSelectedUpload(event.target.value || undefined)}
+            >
+              <option value="">All uploads</option>
+              {uploads.map((upload) => (
+                <option key={upload.upload_id} value={upload.upload_id}>
+                  {upload.filename}
+                </option>
+              ))}
+            </select>
           </div>
-        </div>
-      </header>
 
-      <section className="mx-auto max-w-7xl px-4 py-6">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-md border border-border bg-white p-1">
-            <button className={`tab-button ${tab === "overview" ? "active" : ""}`} onClick={() => setTab("overview")}>
-              Overview
-            </button>
-            <button className={`tab-button ${tab === "diagnostics" ? "active" : ""}`} onClick={() => setTab("diagnostics")}>
-              Diagnostics
-            </button>
-          </div>
-          <select
-            className="h-10 rounded-md border border-border bg-white px-3 text-sm"
-            value={selectedUpload ?? ""}
-            onChange={(event) => setSelectedUpload(event.target.value || undefined)}
-          >
-            <option value="">All uploads</option>
-            {uploads.map((upload) => (
-              <option key={upload.upload_id} value={upload.upload_id}>
-                {upload.filename}
-              </option>
-            ))}
-          </select>
-        </div>
+          {tab === "overview" ? (
+            <Overview
+              activeUpload={activeUpload}
+              density={density}
+              diagnostics={diagnostics}
+              highImpact={highImpact}
+              variants={variants}
+              explanations={explanations}
+              onExplain={explainVariant}
+              selectedUpload={selectedUpload}
+              focusedChrom={focusedChrom}
+              onFocusedChromChange={setFocusedChrom}
+            />
+          ) : (
+            <DiagnosticsView diagnostics={diagnostics} uploads={uploads} health={health} />
+          )}
+        </section>
+      </main>
 
-        {tab === "overview" ? (
-          <Overview
-            activeUpload={activeUpload}
-            density={density}
-            diagnostics={diagnostics}
-            highImpact={highImpact}
-            variants={variants}
-            explanations={explanations}
-            onExplain={explainVariant}
-            selectedUpload={selectedUpload}
-            focusedChrom={focusedChrom}
-            onFocusedChromChange={setFocusedChrom}
-          />
-        ) : (
-          <DiagnosticsView diagnostics={diagnostics} uploads={uploads} />
-        )}
-      </section>
-
-      <footer className="sticky bottom-0 border-t border-border bg-white/95 px-4 py-3 text-center text-xs font-medium text-amber-800 backdrop-blur">
+      {/* UI-07 persistent disclaimer (CONTEXT D-07 spec, verbatim CSS) */}
+      <div
+        style={{
+          position: "fixed",
+          bottom: 0,
+          left: "50%",
+          transform: "translateX(-50%)",
+          padding: "4px 12px",
+          fontSize: "11px",
+          color: "rgba(255,255,255,0.55)",
+          background: "rgba(0,0,0,0.45)",
+          pointerEvents: "none",
+          zIndex: 1000,
+        }}
+        data-testid="research-disclaimer"
+      >
         {DISCLAIMER}
-      </footer>
-    </main>
+      </div>
+
+      {/* UI-08 Prometheus watermark (CONTEXT D-07 spec, verbatim CSS) */}
+      <div
+        style={{
+          position: "fixed",
+          bottom: 4,
+          right: 8,
+          fontSize: "10px",
+          color: "rgba(255,255,255,0.30)",
+          pointerEvents: "none",
+          zIndex: 1000,
+        }}
+        data-testid="prometheus-watermark"
+      >
+        Prometheus
+      </div>
+    </>
   );
 }
 
@@ -293,13 +332,57 @@ function Metric({ icon, label, value, detail }: { icon: React.ReactNode; label: 
   );
 }
 
-function DiagnosticsView({ diagnostics, uploads }: { diagnostics: Diagnostics | null; uploads: UploadStatus[] }) {
+export function DiagnosticsView({
+  diagnostics,
+  uploads,
+  health,
+}: {
+  diagnostics: Diagnostics | null;
+  uploads: UploadStatus[];
+  health: Health | null;
+}) {
   if (!diagnostics) {
     return <p className="rounded-md border border-border bg-white p-5">Loading diagnostics...</p>;
   }
 
+  const hasCounters = diagnostics.uploads.some(
+    (u) => u.diagnostics && Object.keys(u.diagnostics).length > 0
+  );
+
   return (
     <div className="grid gap-5 lg:grid-cols-2">
+      {health && (
+        <section className="rounded-lg border border-border bg-white p-5 lg:col-span-2">
+          <h2 className="text-lg font-semibold">Build Metadata</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            HelixArchive {health.version} · sha {health.git_sha.slice(0, 7)} · started {health.started_at} · build {health.build_id}
+          </p>
+        </section>
+      )}
+      {hasCounters && (
+        <section className="rounded-lg border border-border bg-white p-5 lg:col-span-2">
+          <h2 className="text-lg font-semibold">Parser Counters</h2>
+          <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+            {diagnostics.uploads.map((u) => {
+              const d = u.diagnostics ?? {};
+              if (!Object.keys(d).length) return null;
+              const parts = [
+                d.qual_numeric ? `${d.qual_numeric} numeric` : null,
+                d.qual_nan_inf_coerced ? `${d.qual_nan_inf_coerced} nan/inf coerced` : null,
+                d.qual_unparseable ? `${d.qual_unparseable} unparseable` : null,
+                d.alt_symbolic ? `${d.alt_symbolic} symbolic ALTs` : null,
+                d.alt_breakend ? `${d.alt_breakend} breakends` : null,
+                d.alt_complex ? `${d.alt_complex} complex` : null,
+              ].filter(Boolean);
+              return (
+                <li key={u.upload_id} data-testid={`counter-${u.upload_id}`}>
+                  <span className="font-medium">{u.filename}:</span> {parts.join(" · ") || "no counters"}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       <section className="rounded-lg border border-border bg-white p-5">
         <h2 className="text-lg font-semibold">Ollama Connection</h2>
         <p className="mt-2 text-sm text-muted-foreground">{diagnostics.ollama.base_url}</p>
@@ -351,8 +434,15 @@ function DiagnosticsView({ diagnostics, uploads }: { diagnostics: Diagnostics | 
   );
 }
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
+// Mount only when the #root element exists (production / dev). In test
+// environments the file is imported for its named exports — `getElementById`
+// returns null, so we skip the mount to avoid createRoot's "Target container
+// is not a DOM element" error during vitest module evaluation.
+const rootEl = document.getElementById("root");
+if (rootEl) {
+  ReactDOM.createRoot(rootEl).render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>
+  );
+}
