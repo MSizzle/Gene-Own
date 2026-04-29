@@ -135,3 +135,41 @@ def test_info_json_roundtrip_format_samples():
     assert info_dict["_samples"] == [{"SampleA": {"GT": "0/1", "DP": "30"}}]
     # Verify original INFO key is preserved alongside injected keys
     assert info_dict.get("DP") == "100"
+
+
+# ---------------------------------------------------------------------------
+# TEST-06.1 — initialize_database is idempotent across schema versions (D-06)
+# ---------------------------------------------------------------------------
+
+def test_alter_table_idempotent_across_restarts(tmp_path, monkeypatch):
+    """REQ INGEST-11 / D-06: initialize_database() is idempotent across schema versions.
+
+    Three startup states must succeed in sequence on the same DB file:
+      1. Fresh: tables created, schema_meta seeded at v1, then bumped to v2.
+      2. Already-v2: ALTER no-op (IF NOT EXISTS), UPDATE no-op (WHERE schema_version = 1).
+    Column default '{}' must materialize for any inserted upload row.
+    """
+    from app.core import database as _db_module  # noqa: PLC0415
+    from app.core.database import initialize_database, get_connection  # noqa: PLC0415
+
+    db_path = tmp_path / "test.duckdb"
+    monkeypatch.setattr(_db_module, "DB_PATH", db_path)
+
+    initialize_database()  # fresh: creates tables, ALTER adds column, seeds schema_meta=1, UPDATE→2.
+    initialize_database()  # second call: ALTER no-op via IF NOT EXISTS, UPDATE no-op via WHERE.
+
+    with get_connection() as con:
+        rows = con.execute("SELECT schema_version FROM schema_meta").fetchall()
+        assert rows[0][0] == 2, f"Expected schema_version=2 after bump, got {rows[0][0]!r}"
+
+        # Insert + read back to verify column default '{}' materializes for new rows.
+        con.execute(
+            "INSERT INTO uploads (upload_id, filename, status) VALUES (?, ?, ?)",
+            ["u1", "x.vcf", "queued"],
+        )
+        rows = con.execute(
+            "SELECT diagnostics_json FROM uploads WHERE upload_id = 'u1'"
+        ).fetchall()
+        assert rows[0][0] == "{}", (
+            f"Expected diagnostics_json default '{{}}' for new row, got {rows[0][0]!r}"
+        )
