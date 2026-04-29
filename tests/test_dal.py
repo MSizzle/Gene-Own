@@ -173,3 +173,142 @@ def test_alter_table_idempotent_across_restarts(tmp_path, monkeypatch):
         assert rows[0][0] == "{}", (
             f"Expected diagnostics_json default '{{}}' for new row, got {rows[0][0]!r}"
         )
+
+
+# ---------------------------------------------------------------------------
+# TEST-06.2 — Truncated .vcf.gz marks upload `failed` (D-05)
+# ---------------------------------------------------------------------------
+
+def test_truncated_gzip_marks_failed(tmp_path, monkeypatch):
+    """REQ INGEST-10 / D-05: truncated .vcf.gz marks upload failed with truncation copy."""
+    import gzip  # noqa: PLC0415
+    from app.core import database as _db_module  # noqa: PLC0415
+    from app.core.database import (  # noqa: PLC0415
+        initialize_database,
+        list_uploads,
+        get_connection,
+    )
+    from app.core.vcf_parser import process_vcf_file  # noqa: PLC0415
+
+    db_path = tmp_path / "test.duckdb"
+    monkeypatch.setattr(_db_module, "DB_PATH", db_path)
+    # process_vcf_file uses a separate `from app.core.config import DB_PATH` —
+    # patch the bound name in vcf_parser too.
+    from app.core import vcf_parser as _vp_module  # noqa: PLC0415
+    monkeypatch.setattr(_vp_module, "DB_PATH", db_path)
+
+    initialize_database()
+
+    # Create a valid VCF.gz then truncate the gzip trailer.
+    vcf_content = (
+        b"##fileformat=VCFv4.2\n"
+        b"#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\n"
+        b"chr1\t1000\t.\tA\tT\t60\tPASS\t.\n"
+    )
+    gz_path = tmp_path / "truncated.vcf.gz"
+    with gzip.open(str(gz_path), "wb") as fh:
+        fh.write(vcf_content)
+    with open(gz_path, "r+b") as fh:
+        fh.seek(-4, 2)
+        fh.truncate()
+
+    with get_connection() as con:
+        con.execute(
+            "INSERT INTO uploads (upload_id, filename, status) VALUES (?, ?, ?)",
+            ["u-trunc", "truncated.vcf.gz", "queued"],
+        )
+
+    # Stub the SSE publish callsite — no broadcaster running in tests.
+    import app.api.events as _events_module  # noqa: PLC0415
+    monkeypatch.setattr(_events_module, "publish", lambda *a, **kw: None)
+
+    process_vcf_file("u-trunc", gz_path)
+
+    rows = list_uploads()
+    row = next(r for r in rows if r["upload_id"] == "u-trunc")
+    assert row["status"] == "failed", (
+        f"Expected status='failed' for truncated gzip, got {row['status']!r}"
+    )
+    assert row.get("next_steps") and "truncated" in row["next_steps"].lower(), (
+        f"Expected next_steps mentioning 'truncated', got {row.get('next_steps')!r}"
+    )
+
+
+# ---------------------------------------------------------------------------
+# TEST-06.3 — Counter dict persisted to uploads.diagnostics_json (D-06)
+# ---------------------------------------------------------------------------
+
+def test_diagnostics_counter_persisted(tmp_path, monkeypatch):
+    """REQ INGEST-11 / D-06: counter dict persists to uploads.diagnostics_json after COMMIT."""
+    from app.core import database as _db_module  # noqa: PLC0415
+    from app.core.database import (  # noqa: PLC0415
+        initialize_database,
+        list_uploads,
+        get_connection,
+    )
+    from app.core.vcf_parser import process_vcf_file  # noqa: PLC0415
+
+    db_path = tmp_path / "test.duckdb"
+    monkeypatch.setattr(_db_module, "DB_PATH", db_path)
+    from app.core import vcf_parser as _vp_module  # noqa: PLC0415
+    monkeypatch.setattr(_vp_module, "DB_PATH", db_path)
+
+    initialize_database()
+
+    vcf = tmp_path / "mixed_qual.vcf"
+    vcf.write_text(
+        "##fileformat=VCFv4.2\n"
+        "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\n"
+        "chr1\t1\t.\tA\tT\t5.0\tPASS\t.\n"
+        "chr1\t2\t.\tA\tT\t.\tPASS\t.\n"
+        "chr1\t3\t.\tA\tT\tnan\tPASS\t.\n"
+        "chr1\t4\t.\tA\tT\tgarbage\tPASS\t.\n"
+    )
+
+    with get_connection() as con:
+        con.execute(
+            "INSERT INTO uploads (upload_id, filename, status) VALUES (?, ?, ?)",
+            ["u-cnt", "mixed_qual.vcf", "queued"],
+        )
+
+    import app.api.events as _events_module  # noqa: PLC0415
+    monkeypatch.setattr(_events_module, "publish", lambda *a, **kw: None)
+
+    process_vcf_file("u-cnt", vcf)
+
+    rows = list_uploads()
+    row = next(r for r in rows if r["upload_id"] == "u-cnt")
+    diag = row["diagnostics"]
+    assert diag["qual_numeric"] == 1, f"Expected qual_numeric=1, got {diag!r}"
+    assert diag["qual_missing_dot"] == 1, f"Expected qual_missing_dot=1, got {diag!r}"
+    assert diag["qual_nan_inf_coerced"] == 1, f"Expected qual_nan_inf_coerced=1, got {diag!r}"
+    assert diag["qual_unparseable"] == 1, f"Expected qual_unparseable=1, got {diag!r}"
+
+
+# ---------------------------------------------------------------------------
+# TEST-06.4 — Legacy rows yield empty dict, never null (D-06)
+# ---------------------------------------------------------------------------
+
+def test_diagnostics_default_empty_dict_for_legacy_rows(tmp_path, monkeypatch):
+    """REQ INGEST-11 / D-06: rows seeded before counter persistence yield {}, never null."""
+    from app.core import database as _db_module  # noqa: PLC0415
+    from app.core.database import (  # noqa: PLC0415
+        initialize_database,
+        list_uploads,
+        get_connection,
+    )
+
+    db_path = tmp_path / "test.duckdb"
+    monkeypatch.setattr(_db_module, "DB_PATH", db_path)
+    initialize_database()
+    with get_connection() as con:
+        con.execute(
+            "INSERT INTO uploads (upload_id, filename, status) VALUES (?, ?, ?)",
+            ["u-legacy", "legacy.vcf", "completed"],
+        )
+
+    rows = list_uploads()
+    row = next(r for r in rows if r["upload_id"] == "u-legacy")
+    assert row["diagnostics"] == {}, (
+        f"Expected diagnostics={{}} for legacy row, got {row.get('diagnostics')!r}"
+    )

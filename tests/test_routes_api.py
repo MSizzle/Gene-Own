@@ -204,3 +204,42 @@ def test_explain_happy_path_mocked_llm(mock_completion, client):
     assert isinstance(body["explanation"], str) and len(body["explanation"]) > 0, (
         f"Expected non-empty explanation string, got {body['explanation']!r}"
     )
+
+
+# ---------------------------------------------------------------------------
+# TEST-06.5 — /api/diagnostics surfaces per-upload counter dict (D-06 / UI-06)
+# ---------------------------------------------------------------------------
+
+def test_diagnostics_includes_counters(client):
+    """REQ INGEST-11 / UI-06 backend: /api/diagnostics returns uploads[*].diagnostics."""
+    from app.core.database import get_connection  # noqa: PLC0415
+
+    # Seed an upload row with a known diagnostics_json blob using the live DB.
+    # The existing schema_meta refuse-to-start path is unaffected.
+    with get_connection() as con:
+        # Clean up any stale row from a prior run before re-seeding.
+        con.execute("DELETE FROM uploads WHERE upload_id = ?", ["u-api-counters"])
+        con.execute(
+            "INSERT INTO uploads (upload_id, filename, status, diagnostics_json) "
+            "VALUES (?, ?, ?, ?)",
+            ["u-api-counters", "x.vcf", "completed", '{"qual_numeric": 5}'],
+        )
+
+    try:
+        resp = client.get("/api/diagnostics")
+        assert resp.status_code == 200
+        body = resp.json()
+        upload = next(
+            (u for u in body["uploads"] if u["upload_id"] == "u-api-counters"),
+            None,
+        )
+        assert upload is not None, (
+            f"Expected upload row 'u-api-counters' in /api/diagnostics, "
+            f"got upload_ids={[u['upload_id'] for u in body['uploads']]!r}"
+        )
+        assert upload["diagnostics"] == {"qual_numeric": 5}, (
+            f"Expected diagnostics={{'qual_numeric': 5}}, got {upload.get('diagnostics')!r}"
+        )
+    finally:
+        with get_connection() as con:
+            con.execute("DELETE FROM uploads WHERE upload_id = ?", ["u-api-counters"])
