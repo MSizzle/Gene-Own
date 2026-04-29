@@ -134,6 +134,20 @@ def initialize_database() -> None:
                     f"or export first, then restart."
                 )
 
+        # Phase 6 D-06: diagnostics_json — per-upload counter dict (INGEST-11 remainder).
+        # Forward-only ALTER (DuckDB ≥0.9 supports IF NOT EXISTS — idempotent across all
+        # three startup states: fresh / schema_v1 / schema_v2). Column default '{}' so
+        # legacy rows render an empty dict on read, never null.
+        con.execute(
+            "ALTER TABLE uploads ADD COLUMN IF NOT EXISTS diagnostics_json TEXT DEFAULT '{}'"
+        )
+        # Schema_version bump 1 → 2 — idempotent because WHERE filters out already-bumped
+        # rows. Runs AFTER the seed-or-refuse block so a fresh DB (just seeded at v1) is
+        # bumped to v2 in the same startup. Does NOT trigger PLAT-01 refuse-to-start
+        # (Phase 1 D-01 fires only on DuckDB-library MAJOR.MINOR mismatch, not app
+        # schema_version bumps within the same library version — Phase 6 D-06 policy).
+        con.execute("UPDATE schema_meta SET schema_version = 2 WHERE schema_version = 1")
+
 
 def create_upload(upload_id: str, filename: str) -> None:
     with get_connection() as con:
