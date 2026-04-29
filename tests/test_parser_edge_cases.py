@@ -138,12 +138,110 @@ def test_truncated_gzip_raises_or_marks_failed(tmp_path: Path):
         fh.truncate()
 
     import zlib  # noqa: PLC0415
-    with pytest.raises((EOFError, zlib.error, Exception)) as exc_info:
-        list(iter_vcf_records(gz_path))
+    # Phase 6 D-05: iter_vcf_records no longer raises on truncation — it yields a
+    # `__truncated__` sentinel record. Run the iterator to exhaustion and assert
+    # at least one sentinel was yielded (the previous Phase 5 RED contract was
+    # "raises or marks failed"; Phase 6 D-05 strengthens to "marks failed via
+    # sentinel — never raises in iter_vcf_records").
+    records = list(iter_vcf_records(gz_path))
+    truncated = [r for r in records if isinstance(r, dict) and r.get("__truncated__")]
+    assert truncated, (
+        f"Expected at least one __truncated__ sentinel from truncated gzip, "
+        f"got records={records!r}"
+    )
 
-    # The exception must be a genuine error, not a generic fallback.
-    exc = exc_info.value
-    assert exc is not None, "Expected an exception from truncated gzip, got None"
-    # Confirm it is a stream-corruption error, not a silent empty-list return.
-    # (If iter_vcf_records silently returns an empty list, the pytest.raises block
-    #  would have been skipped and we would never reach this assertion.)
+
+# ---------------------------------------------------------------------------
+# Phase 6 D-01..D-04 — ALT classification + INFO header registry + flag-only
+# ---------------------------------------------------------------------------
+
+def test_symbolic_alt_classified():
+    """REQ INGEST-06 / D-01: <DEL> ALT classifies as symbolic with span from INFO/END."""
+    from app.core.vcf_parser import parse_vcf_line  # noqa: PLC0415
+    line = "chr1\t1000\t.\tA\t<DEL>\t60\tPASS\tEND=2000"
+    info_types = {"END": "Integer"}
+    record = parse_vcf_line(line, info_types=info_types)
+    assert record["_alt_class"] == "symbolic", (
+        f"Expected _alt_class='symbolic' for <DEL>, got {record.get('_alt_class')!r}"
+    )
+    # _alt_span = END - pos = 2000 - 1000 = 1000
+    assert record["_alt_span"] == 1000, (
+        f"Expected _alt_span=1000 (END-pos), got {record.get('_alt_span')!r}"
+    )
+
+
+def test_breakend_classified():
+    """REQ INGEST-06 / D-01: G[chr2:321682[ ALT classifies as breakend."""
+    from app.core.vcf_parser import parse_vcf_line  # noqa: PLC0415
+    line = "chr1\t1000\t.\tG\tG[chr2:321682[\t60\tPASS\t."
+    record = parse_vcf_line(line)
+    assert record["_alt_class"] == "breakend", (
+        f"Expected _alt_class='breakend' for G[chr2:321682[, "
+        f"got {record.get('_alt_class')!r}"
+    )
+
+
+def test_multiallelic_worst_class_wins():
+    """REQ INGEST-06 / D-01: A→T,<DEL> classifies as symbolic (worst class wins)."""
+    from app.core.vcf_parser import parse_vcf_line  # noqa: PLC0415
+    line = "chr1\t1000\t.\tA\tT,<DEL>\t60\tPASS\t."
+    record = parse_vcf_line(line)
+    assert record["_alt_class"] == "symbolic", (
+        f"Expected _alt_class='symbolic' (worst class wins), "
+        f"got {record.get('_alt_class')!r}"
+    )
+
+
+def test_symbolic_span_from_end():
+    """REQ INGEST-06 / D-02: <DEL> with INFO/END produces _alt_span = END - pos."""
+    from app.core.vcf_parser import parse_vcf_line  # noqa: PLC0415
+    line = "chr1\t100\t.\tA\t<DEL>\t60\tPASS\tEND=500"
+    info_types = {"END": "Integer"}
+    record = parse_vcf_line(line, info_types=info_types)
+    assert record["_alt_span"] == 400, (
+        f"Expected _alt_span=400 (500-100), got {record.get('_alt_span')!r}"
+    )
+
+
+def test_typed_info_via_header_registry():
+    """REQ INGEST-09 / D-03: typed INFO Float coerced via header registry."""
+    from app.core.vcf_parser import parse_vcf_line, parse_info_header  # noqa: PLC0415
+    info_types = parse_info_header(
+        ['##INFO=<ID=AF,Number=A,Type=Float,Description="Allele frequency">']
+    )
+    assert info_types == {"AF": "Float"}, (
+        f"Expected info_types={{'AF': 'Float'}}, got {info_types!r}"
+    )
+    line = "chr1\t1000\t.\tA\tT\t60\tPASS\tAF=0.5"
+    record = parse_vcf_line(line, info_types=info_types)
+    assert record["info"]["AF"] == 0.5, (
+        f"Expected info['AF'] == 0.5 (float), got {record['info']['AF']!r}"
+    )
+    assert isinstance(record["info"]["AF"], float), (
+        f"Expected info['AF'] to be float, got {type(record['info']['AF']).__name__}"
+    )
+
+
+def test_flag_only_info_true():
+    """REQ INGEST-08 / D-04: bare INFO key (no =) coerces to True."""
+    from app.core.vcf_parser import parse_vcf_line  # noqa: PLC0415
+    line = "chr1\t1000\t.\tA\tT\t60\tPASS\tDB;SOMATIC"
+    record = parse_vcf_line(line)
+    assert record["info"]["DB"] is True, (
+        f"Expected info['DB'] is True (flag-only), got {record['info']['DB']!r}"
+    )
+    assert record["info"]["SOMATIC"] is True, (
+        f"Expected info['SOMATIC'] is True (flag-only), got {record['info']['SOMATIC']!r}"
+    )
+
+
+def test_info_float_nan_filtered():
+    """REQ INGEST-09 / D-03: Float type with non-finite value coerces to None (math.isfinite)."""
+    from app.core.vcf_parser import parse_vcf_line  # noqa: PLC0415
+    info_types = {"AF": "Float"}
+    line = "chr1\t1000\t.\tA\tT\t60\tPASS\tAF=nan"
+    record = parse_vcf_line(line, info_types=info_types)
+    assert record["info"]["AF"] is None, (
+        f"Expected info['AF'] is None (nan filtered via math.isfinite), "
+        f"got {record['info']['AF']!r}"
+    )
