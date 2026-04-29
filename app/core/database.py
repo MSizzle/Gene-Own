@@ -234,17 +234,40 @@ def insert_variants(rows: list[dict[str, Any]]) -> None:
         )
 
 
+def _parse_diagnostics_blob(raw: Any) -> dict[str, Any]:
+    """Parse uploads.diagnostics_json TEXT into a dict. Phase 6 D-06.
+
+    Column default is '{}' so a missing/empty value yields {}, never None.
+    Malformed JSON (corrupted blob) also yields {} — empty dict beats None for
+    the non-nullable Record<str, int> contract on the TS side.
+    """
+    if not raw:
+        return {}
+    try:
+        parsed = json.loads(raw)
+        return parsed if isinstance(parsed, dict) else {}
+    except (json.JSONDecodeError, TypeError):
+        return {}
+
+
 def list_uploads() -> list[dict[str, Any]]:
     with get_connection() as con:
         result = con.execute(
             """
             SELECT upload_id, filename, status, total_variants, processed_variants,
-                   high_impact_variants, error_message, next_steps, created_at, completed_at
+                   high_impact_variants, error_message, next_steps,
+                   diagnostics_json, created_at, completed_at
             FROM uploads
             ORDER BY created_at DESC
             """
         )
-        return rows_to_dicts(result)
+        rows = rows_to_dicts(result)
+    # Phase 6 D-06: rename diagnostics_json TEXT → diagnostics dict in the API
+    # contract. Renamed (not just parsed) because the TS type is Record<str,int>,
+    # not a JSON string.
+    for row in rows:
+        row["diagnostics"] = _parse_diagnostics_blob(row.pop("diagnostics_json", None))
+    return rows
 
 
 def get_upload(upload_id: str) -> dict[str, Any] | None:
@@ -252,14 +275,19 @@ def get_upload(upload_id: str) -> dict[str, Any] | None:
         result = con.execute(
             """
             SELECT upload_id, filename, status, total_variants, processed_variants,
-                   high_impact_variants, error_message, next_steps, created_at, completed_at
+                   high_impact_variants, error_message, next_steps,
+                   diagnostics_json, created_at, completed_at
             FROM uploads
             WHERE upload_id = ?
             """,
             [upload_id],
         )
         rows = rows_to_dicts(result)
-        return rows[0] if rows else None
+    if not rows:
+        return None
+    row = rows[0]
+    row["diagnostics"] = _parse_diagnostics_blob(row.pop("diagnostics_json", None))
+    return row
 
 
 def get_variant(variant_id: str) -> dict[str, Any] | None:
