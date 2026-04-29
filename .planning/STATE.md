@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 6 context gathered — ready for /gsd-plan-phase 6
-last_updated: "2026-04-25T14:00:00Z"
-last_activity: 2026-04-25 -- Phase 6 CONTEXT.md gathered via /gsd-discuss-phase 6 --auto (21 decisions captured; 3-plan structure recommended)
+stopped_at: Phase 6 Plan 01 complete — ready for /gsd-plan-phase 6 plan 02 (UI polish)
+last_updated: "2026-04-29T05:55:00Z"
+last_activity: 2026-04-29 -- Plan 06-01 executed — INGEST-06/07-rem/08/09/10/11-rem closed (113/113 backend tests green; uploads.diagnostics_json column added with schema_version 1→2 bump)
 progress:
   total_phases: 7
   completed_phases: 6
-  total_plans: 19
-  completed_plans: 18
-  percent: 95
+  total_plans: 22
+  completed_plans: 19
+  percent: 86
 ---
 
 # Project State
@@ -25,14 +25,14 @@ See: `.planning/PROJECT.md` (updated 2026-04-23)
 
 ## Current Position
 
-Phase: 06 (scope-parity-closure) — CONTEXT GATHERED
-Plan: 0 of TBD (target 3 plans per D-21)
+Phase: 06 (scope-parity-closure) — IN PROGRESS
+Plan: 1 of 3 complete (Truth Layer hardening landed; UI polish + Platform hygiene remaining)
 Previous phase: 05.1 (ESCALATE-5.1 Bug Closure) — COMPLETE
 Next phase: — (final phase of v1 milestone)
-Status: Phase 6 CONTEXT.md written via /gsd-discuss-phase 6 --auto; ready for /gsd-plan-phase 6
-Last activity: 2026-04-25 -- Phase 6 context gathered (21 decisions captured across 5 areas: parser hardening, UI polish, platform hygiene, architectural lint + deps, run-book)
+Status: Plan 06-01 committed and verified; ready for Plan 06-02 (UI polish — D-07..D-11)
+Last activity: 2026-04-29 -- Plan 06-01 closed INGEST-06/07-rem/08/09/10/11-rem; uploads.diagnostics_json column added; 113/113 backend tests green
 
-Progress: `[█████████░]` 95% of planned plans (18/19 complete)
+Progress: `[█████████░]` 86% of planned plans (19/22 complete)
 
 ## Performance Metrics
 
@@ -51,7 +51,7 @@ Progress: `[█████████░]` 95% of planned plans (18/19 complet
 | 3. Explanation-Layer Hardening | 2/2 | ~32 min | ~16 min |
 | 4. Real-Time UX | 0/TBD | — | — |
 | 5. Annotator Registry + Tests | 3/4 | ~11 min | ~3m 40s |
-| 6. Scope-Parity Closure | 0/TBD | — | — |
+| 6. Scope-Parity Closure | 1/3 | ~7m 40s | ~7m 40s |
 
 **Recent Trend:** Plan 03-02 finished in 27 min across two runtime sessions — the first executor agent ran out of usage budget after Task 1 step 2 (regex/phrases/helpers added but `explain_variant` body not yet extended and nothing committed); the orchestrator finished Task 1 inline and proceeded to Tasks 2–4 directly. All 4 implementation tasks landed atomically (one commit each), `tsc --noEmit` clean, Vite production build green (1584 modules, 184 KB JS gzipped to 58 KB), AI-08 architectural invariant test still passes. The `human-verify` checkpoint (Task 5 — live red-team smoke against Ollama) was auto-approved per `--auto` chain flag and deferred to the user via `/gsd-verify-work 3`.
 
@@ -129,6 +129,14 @@ Recent/entering-state decisions affecting current work:
 - **Plan 05.1-03 D-06 __init__.py:** app/__init__.py uses hardcoded __version__ = "1.0.0" (NOT imported from build_info) to avoid startup-side-effect chain; values kept mirrored manually.
 - **Plan 05.1-03 D-07/D-09:** health() returns 6-field plain dict (no pydantic); test_health_metadata_shape ESCALATE-5.1 xfail replaced with direct assertions on all 6 fields. PLAT-05 fully closed.
 - **Plan 05.1-04 D-10:** ROADMAP.md Phase 6 Requirements annotated with verbatim D-10 parentheticals for INGEST-07/11/PLAT-05. PLAT-05 removed from Phase 6 Distribution count (21→20) and Coverage table Phase 6 column; placed in Phase 5 column with *(5.1)* annotation. INGEST-07/11 stay Pending with sliver-closure notes. Phase 5.1 summary checkbox and progress table updated to Complete 2026-04-25.
+- **Plan 06-01 D-01/D-02:** ALT classification taxonomy `_ALT_CLASS_PRIORITY = {symbolic: 5, breakend: 4, complex: 3, indel: 2, snv: 1}` — multi-allelic worst-class wins via `max()`. `_alt_class` and `_alt_span` join `_format`/`_samples` as reserved-underscore keys folded into `info_json` by `_row_to_params` (Phase 5.1 D-01 pattern). Span derived from `INFO/END - pos` for symbolic; `max(len(REF), len(ALT[0]))` fallback.
+- **Plan 06-01 D-03:** New `parse_info_header(header_lines)` helper parses `##INFO=<ID=…,Type=…>` declarations into `dict[str, str]` registry; threaded into `parse_vcf_line(info_types=)`. New `_coerce_info_value(raw, type_decl)` applies Integer/Float/Flag/Character/String coercion with `math.isfinite` filter for non-finite floats (Phase 5.1 D-04 pattern reused).
+- **Plan 06-01 D-05:** Two-track truncation detection in `iter_vcf_records` — `try/except (EOFError, OSError, zlib.error)` for stream corruption + `bytes_consumed < 0.99 * file_size` sentinel for clean-EOF on plain `.vcf` only (gzip skipped — decoded text byte count > on-disk byte count). Yields `{"__truncated__": True, "reason": ...}` sentinel; `process_vcf_file` raises `VCFParseError` to trigger ROLLBACK then swallows it (truncation is expected outcome, not programmer error) after marking failed with `next_steps="File appears truncated. Re-download and retry."`.
+- **Plan 06-01 D-06 schema bump:** `ALTER TABLE uploads ADD COLUMN IF NOT EXISTS diagnostics_json TEXT DEFAULT '{}'` + `UPDATE schema_meta SET schema_version = 2 WHERE schema_version = 1` run AFTER the existing seed-or-refuse block in `initialize_database()`. Fresh DB: seeded at v1 → bumped to v2 same call. v2 DB: idempotent no-op via IF NOT EXISTS + WHERE filter. PLAT-01 refuse-to-start is unaffected (Phase 1 D-01 fires only on DuckDB-library MAJOR.MINOR mismatch, not app schema_version bumps).
+- **Plan 06-01 D-06 counter persistence:** 8-key counter dict `(qual_numeric, qual_missing_dot, qual_nan_inf_coerced, qual_unparseable, info_unparseable, alt_symbolic, alt_breakend, alt_complex)` written via `con.execute("UPDATE uploads SET diagnostics_json = ?::JSON ...")` INSIDE the long-lived ingest transaction BEFORE `con.execute("COMMIT")` — atomic with variant insert / ROLLBACK (Phase 1 D-04 pattern reused). `alt_snv` and `alt_indel` NOT counted per Open Question 2 (implied by total - sum(others)).
+- **Plan 06-01 _qual_raw passthrough:** `parse_vcf_line` writes raw QUAL string to `result["_qual_raw"]` so `process_vcf_file._bump_record_counters` can classify the disposition (numeric/missing-dot/nan-inf/unparseable) without changing `parse_qual`'s signature. Field is internal — `_row_to_params` does NOT fold it into `info_json` (no DB schema impact).
+- **Plan 06-01 list_uploads/get_upload diagnostics field rename:** TEXT field `diagnostics_json` → dict field `diagnostics: dict[str, int]` via new `_parse_diagnostics_blob` helper. Empty/missing/malformed → `{}` (column default `'{}'` guarantees non-null Record<string, number> on TS side per RESEARCH Open Question 3). `/api/diagnostics` inherits the additive field automatically — no `routes.py` change needed; CLAUDE.md no-Pydantic rule preserved.
+- **Plan 06-01 _safe_relative duplicates left in place:** Plan 06-03 D-14 owns the unification into `app/core/paths.py`. Both copies (vcf_parser.py:57-61, jobs.py:20-24) intentionally untouched here.
 
 ### Pending Todos
 
@@ -158,7 +166,7 @@ Items carried forward from prior work (catalogued at rebuild start):
 
 ## Session Continuity
 
-Last session: 2026-04-25T14:00:00Z
-Stopped at: Phase 6 context gathered — ready for /gsd-plan-phase 6
-Resume file: .planning/phases/06-scope-parity-closure/06-CONTEXT.md
-Next action (autonomous): /gsd-plan-phase 6 (auto-advance enabled per workflow._auto_chain_active=true).
+Last session: 2026-04-29T05:55:00Z
+Stopped at: Plan 06-01 complete — ready for Plan 06-02 (UI polish)
+Resume file: .planning/phases/06-scope-parity-closure/06-01-SUMMARY.md
+Next action (autonomous): /gsd-plan-phase 6 plan 02 (auto-advance enabled per workflow._auto_chain_active=true).

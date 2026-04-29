@@ -133,7 +133,11 @@ Plans:
   3. `GET /api/health` returns `{ok, disclaimer, version, git_sha, started_at, build_id}` (endpoint shape closed in Phase 5.1; this criterion verifies the full integration including Diagnostics tab surfacing via UI-06); starting on an occupied port 3003 prints a human-readable "Port 3003 already in use — set PORT=… or stop the other process" message; every module under `app/core/*.py` and `app/api/*.py` uses `logger = logging.getLogger(__name__)` with no `print` calls in backend source; absolute filesystem paths are rewritten via `Path.relative_to(DATA_DIR)` before being logged or returned in API error bodies.
   4. An architectural lint (or test) asserts that no module outside `app/core/ai.py` imports `requests`, `httpx.Client`, or `urllib.request`; `requirements.txt` and `app/web/package.json` contain zero telemetry / Sentry / analytics SDKs; `class-variance-authority` is removed from `app/web/package.json`; `requirements.txt` pins `fastapi>=0.115,<1.0`, `uvicorn[standard]>=0.30,<1.0`, `duckdb>=1.4,<2`, `litellm>=1.80,<2`, `httpx>=0.27,<1.0`, `python-multipart>=0.0.9` and does **not** include `pysam` or `vcfpy`.
   5. On a clean machine: `python3 -m venv .venv` → `.venv/bin/pip install -r requirements.txt` → `cd app/web && npm install && npm run build && cd ../..` → `.venv/bin/python main.py` starts the server on `http://127.0.0.1:3003` without any compiler toolchain, and a human can follow the README end-to-end: ingest `examples/sample.vcf` → click a Finding Card → see an explanation → view Diagnostics.
-**Plans**: TBD (target 3: VCF parser hardening + Diagnostics counters; UI polish — watermark, disclaimer, sample masking, error-toast copy; platform hygiene — health metadata, logging, port-collision message, path rewriting, architectural lint, deps hygiene, run-book verification).
+**Plans**: 3 plans (per Phase 6 D-21 layered structure: Truth Layer hardening → UI polish → Platform hygiene + deps + run-book).
+Plans:
+- [x] 06-01-PLAN.md — Truth Layer hardening: ALT classification + INFO header registry + flag-only INFO + truncation sentinel + counter accumulator + `uploads.diagnostics_json` column (closes INGEST-06/07-rem/08/09/10/11-rem)
+- [ ] 06-02-PLAN.md — UI polish: disclaimer + watermark + sample masking + error toast + Diagnostics surfacing + TS type updates (UI-06..UI-10 + PLAT-05 surfacing)
+- [ ] 06-03-PLAN.md — Platform hygiene + deps + run-book (PLAT-06/07/10 + SAFE-01/03 + DELV-01/02/04/05)
 **Research flag**: **Resolved — deferred.** Gene-symbol search semantics when INFO lacks `GENE` are deferred to V2-Q-01 (SUMMARY.md §Gaps to Resolve #3); this phase closes the parser/UI/deps gaps but does not add gene search.
 
 ## Progress
@@ -148,7 +152,7 @@ Plans:
 | 4. Real-Time UX | 3/3 | Complete    | 2026-04-24 |
 | 5. Pluggable Annotator Registry + Test Suite | 4/4 | Complete    | 2026-04-24 |
 | 5.1. ESCALATE-5.1 Bug Closure *(INSERTED)* | 4/4 | Complete | 2026-04-25 |
-| 6. Scope-Parity Closure | 0/TBD | Not started | - |
+| 6. Scope-Parity Closure | 1/3 | In progress | - |
 
 ## Coverage
 

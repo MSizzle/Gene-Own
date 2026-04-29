@@ -14,12 +14,12 @@ Milestone scope is a **brownfield fidelity rebuild**. Every v1 requirement below
 - [x] **INGEST-03**: Ingest runs outside the request/response cycle via a lifespan-owned `anyio.create_task_group()` Job Manager (`app/core/jobs.py`) — **not** FastAPI `BackgroundTasks`.
 - [ ] **INGEST-04**: Ingest of a single file runs inside a single long-lived DuckDB connection wrapped in an explicit `BEGIN` / `COMMIT` transaction. On exception, `ROLLBACK` leaves zero rows for that `upload_id`.
 - [ ] **INGEST-05**: Ingest is idempotent: the Job Manager issues `DELETE FROM variants WHERE upload_id = ?` before streaming so retries never leave duplicate rows.
-- [ ] **INGEST-06**: The VCF parser handles symbolic ALT alleles (`<DEL>`, `<INS>`, `<DUP>`, `<INV>`, breakend `[chr:pos[`/`]chr:pos]` notation) — classified explicitly, not stored as literal strings unmarked.
-- [ ] **INGEST-07**: The VCF parser preserves per-sample FORMAT columns (columns 10+) as a structured JSON blob on the variant row — not silently dropped. *(Phase 5.1 closed multi-sample FORMAT capture sliver; symbolic ALT / breakend / typed INFO coercion remain in Phase 6.)*
-- [ ] **INGEST-08**: The VCF parser handles INFO flag-only keys (e.g. `DB`, `SOMATIC`) by storing them as `True` — not raising or storing `None`.
-- [ ] **INGEST-09**: The VCF parser coerces INFO values to their declared type from the `##INFO=<ID=…,Type=…>` header registry (Integer / Float / Flag / Character / String).
-- [ ] **INGEST-10**: The VCF parser detects truncated `.vcf.gz` streams (`zlib.error` / `EOFError` during read, or bytes-consumed < 99% of file size at EOF) and marks the upload `failed` with a "file appears truncated" `next_steps` — not silently `completed`.
-- [ ] **INGEST-11**: The parser counts per-outcome QUAL disposition (`numeric`, `missing_dot`, `nan_inf_coerced`, `unparseable`) and surfaces the counters on the Diagnostics screen. *(Phase 5.1 closed nan/inf coercion sliver; counter + Diagnostics surfacing remain in Phase 6.)*
+- [x] **INGEST-06**: The VCF parser handles symbolic ALT alleles (`<DEL>`, `<INS>`, `<DUP>`, `<INV>`, breakend `[chr:pos[`/`]chr:pos]` notation) — classified explicitly, not stored as literal strings unmarked.
+- [x] **INGEST-07**: The VCF parser preserves per-sample FORMAT columns (columns 10+) as a structured JSON blob on the variant row — not silently dropped. *(Phase 5.1 closed multi-sample FORMAT capture sliver; Plan 06-01 closes typed-INFO coercion remainder.)*
+- [x] **INGEST-08**: The VCF parser handles INFO flag-only keys (e.g. `DB`, `SOMATIC`) by storing them as `True` — not raising or storing `None`.
+- [x] **INGEST-09**: The VCF parser coerces INFO values to their declared type from the `##INFO=<ID=…,Type=…>` header registry (Integer / Float / Flag / Character / String).
+- [x] **INGEST-10**: The VCF parser detects truncated `.vcf.gz` streams (`zlib.error` / `EOFError` during read, or bytes-consumed < 99% of file size at EOF) and marks the upload `failed` with a "file appears truncated" `next_steps` — not silently `completed`.
+- [x] **INGEST-11**: The parser counts per-outcome QUAL disposition (`numeric`, `missing_dot`, `nan_inf_coerced`, `unparseable`) and surfaces the counters on the Diagnostics screen. *(Phase 5.1 closed nan/inf coercion sliver; Plan 06-01 closes counter + backend surfacing — UI surfacing via Plan 06-02 UI-06.)*
 - [x] **INGEST-12**: The raw upload file under `app/data/uploads/` is deleted on `status = completed` (the authoritative copy lives in DuckDB). Files for `failed` uploads are retained until a startup TTL cleanup purges them.
 
 ### Query
@@ -149,12 +149,12 @@ Populated 2026-04-23 by `gsd-roadmapper`. Phases defined in `.planning/ROADMAP.m
 | INGEST-03 | Phase 2 — Background-Job Primitive | Complete |
 | INGEST-04 | Phase 1 — Truth-Layer Correctness | Pending |
 | INGEST-05 | Phase 1 — Truth-Layer Correctness | Pending |
-| INGEST-06 | Phase 6 — Scope-Parity Closure | Pending |
-| INGEST-07 | Phase 6 — Scope-Parity Closure | Pending |
-| INGEST-08 | Phase 6 — Scope-Parity Closure | Pending |
-| INGEST-09 | Phase 6 — Scope-Parity Closure | Pending |
-| INGEST-10 | Phase 6 — Scope-Parity Closure | Pending |
-| INGEST-11 | Phase 6 — Scope-Parity Closure | Pending |
+| INGEST-06 | Phase 6 — Scope-Parity Closure | Complete (Plan 06-01, 2026-04-29) |
+| INGEST-07 | Phase 6 — Scope-Parity Closure | Complete (Phase 5.1 + Plan 06-01, 2026-04-29) |
+| INGEST-08 | Phase 6 — Scope-Parity Closure | Complete (Plan 06-01, 2026-04-29) |
+| INGEST-09 | Phase 6 — Scope-Parity Closure | Complete (Plan 06-01, 2026-04-29) |
+| INGEST-10 | Phase 6 — Scope-Parity Closure | Complete (Plan 06-01, 2026-04-29) |
+| INGEST-11 | Phase 6 — Scope-Parity Closure | Complete (Plan 06-01, 2026-04-29) |
 | INGEST-12 | Phase 2 — Background-Job Primitive | Complete |
 | QUERY-01 | Phase 1 — Truth-Layer Correctness | Complete |
 | QUERY-02 | Phase 1 — Truth-Layer Correctness | Complete |
