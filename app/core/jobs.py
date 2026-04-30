@@ -7,21 +7,15 @@ import anyio
 import anyio.abc
 
 from app.api import events
-from app.core.config import DATA_DIR, UPLOAD_DIR, UPLOAD_RETENTION_HOURS
+from app.core.config import UPLOAD_DIR, UPLOAD_RETENTION_HOURS
 from app.core.database import get_connection
+from app.core.paths import _safe_relative
 from app.core.vcf_parser import process_vcf_file
 
 logger = logging.getLogger(__name__)
 
 
 _task_group: anyio.abc.TaskGroup | None = None
-
-
-def _safe_relative(p: Path) -> str:
-    try:
-        return str(p.relative_to(DATA_DIR))
-    except ValueError:
-        return p.name
 
 
 @asynccontextmanager

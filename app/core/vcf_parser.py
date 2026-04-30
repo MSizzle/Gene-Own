@@ -11,8 +11,9 @@ from typing import Any, Iterator
 import duckdb
 
 from app.core.annotators import BaseAnnotator, DefaultAnnotator
-from app.core.config import DATA_DIR, DB_PATH
+from app.core.config import DB_PATH
 from app.core.database import update_upload_status
+from app.core.paths import _safe_relative
 
 logger = logging.getLogger(__name__)
 
@@ -171,13 +172,6 @@ def _row_to_params(row: dict) -> list:
         row["is_high_impact"],
         json.dumps(info_dict, sort_keys=True),
     ]
-
-
-def _safe_relative(p: Path) -> str:
-    try:
-        return str(p.relative_to(DATA_DIR))
-    except ValueError:
-        return p.name
 
 
 def process_vcf_file(
