@@ -1,3 +1,5 @@
+import errno
+import os
 import sys
 from pathlib import Path
 from contextlib import asynccontextmanager
@@ -74,7 +76,8 @@ async def lifespan(app: FastAPI):
     except DatabaseVersionError as exc:
         # Deliberate print to stderr: the refuse-to-start message must land ABOVE
         # uvicorn's auto-logged traceback. logger.critical() lands BELOW it.
-        # This is the single documented exception to the no-print rule (CLAUDE.md §Conventions).
+        # This is the FIRST documented exception to the no-print rule (CLAUDE.md §Conventions).
+        # See _serve() below for the SECOND documented exception (PLAT-07 EADDRINUSE catch).
         print(str(exc), file=sys.stderr)
         raise
     reconcile_orphaned_uploads()
@@ -112,5 +115,24 @@ def create_app() -> FastAPI:
 app = create_app()
 
 
+def _serve() -> None:
+    port = int(os.environ.get("PORT", "3003"))
+    try:
+        uvicorn.run("main:app", host="127.0.0.1", port=port, reload=False)
+    except OSError as exc:
+        # belt-and-suspenders: errno.EADDRINUSE is platform-correct; 48 (macOS) and
+        # 98 (Linux) are the literal numeric fallbacks per RESEARCH §5.
+        if exc.errno in (errno.EADDRINUSE, 48, 98):
+            # Deliberate print to stderr: this is the SECOND documented exception to
+            # the no-print rule (CLAUDE.md §Conventions). Lifespan refuse-to-start (above)
+            # is the first; PLAT-07 EADDRINUSE catch is the second.
+            print(
+                f"Port {port} already in use — set PORT=… or stop the other process.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        raise
+
+
 if __name__ == "__main__":
-    uvicorn.run("main:app", host="127.0.0.1", port=3003, reload=False)
+    _serve()
