@@ -1,6 +1,9 @@
-from pathlib import Path
+import logging
 import os
+from pathlib import Path
 
+
+logger = logging.getLogger(__name__)
 
 APP_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = APP_ROOT / "app" / "data"
@@ -38,8 +41,7 @@ def _env_float(name: str, default: float) -> float:
     except ValueError:
         # Deliberate fallback (not raise) per CONTEXT.md D-08 — an invalid TTL env
         # var MUST NOT block server startup. Log at warning level and continue.
-        import logging
-        logging.getLogger(__name__).warning(
+        logger.warning(
             "Environment variable %s=%r is not a valid float; using default %s",
             name, raw, default,
         )
