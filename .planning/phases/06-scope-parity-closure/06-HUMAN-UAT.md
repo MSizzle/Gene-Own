@@ -3,18 +3,26 @@ status: partial
 phase: 06-scope-parity-closure
 source: ["06-VERIFICATION.md"]
 started: "2026-04-29T22:35:00Z"
-updated: "2026-04-29T22:35:00Z"
+updated: "2026-04-30T00:00:00Z"
 ---
 
 ## Current Test
 
-[awaiting human testing]
+number: 2
+name: DELV-05 end-to-end run-book walk-through
+expected: |
+  Open http://127.0.0.1:3003 → Upload examples/sample.vcf → wait for completed → click any Finding Card → click Explain → wait for the local-LLM summary → click Diagnostics tab → confirm parser counters and build metadata render. All 7 steps succeed without intervention.
+awaiting: user response
 
 ## Tests
 
 ### 1. DELV-01 clean-checkout install on a real clean machine
 expected: python3 -m venv .venv → .venv/bin/pip install -r requirements.txt → cd app/web && npm install && npm run build → .venv/bin/python main.py succeeds without compiler toolchain; /api/health returns 200 with 6 fields. Verifies both the dep pins (DELV-02) and the absence of pysam/vcfpy compile path. Fast path: run scripts/verify-clean-install.sh on a clean OS image.
-result: [pending]
+result: issue
+reported: "Ran scripts/verify-clean-install.sh on the dev machine (fast path). Steps 1-4 succeeded — .venv-verify/ created, pip install completed without compiler invocation (only harmless pip cache-deserialize warnings), npm install + npm run build clean (1587 modules → 187 KB JS / 59 KB gzipped). Step 5 failed: curl to http://127.0.0.1:3003/api/health returned 'Couldn't connect to server' — main.py background process had not yet bound port 3003 when the 2-second sleep elapsed. Cold-start lifespan runs initialize_database + reconcile + verify + sweep before uvicorn.run, exceeding 2s on a fresh venv (cold imports). Script exits 1."
+severity: major
+fast_path_status: partial — install + build verified; bind-and-health step requires a longer wait or poll-loop
+clean_machine_status: not yet tested
 
 ### 2. DELV-05 end-to-end run-book walk-through
 expected: Open http://127.0.0.1:3003 → Upload examples/sample.vcf → wait for completed → click any Finding Card → click Explain → wait for the local-LLM summary → click Diagnostics tab → confirm parser counters and build metadata render. All 7 steps succeed without intervention.
@@ -36,9 +44,21 @@ result: [pending]
 
 total: 5
 passed: 0
-issues: 0
-pending: 5
+issues: 1
+pending: 4
 skipped: 0
 blocked: 0
 
 ## Gaps
+
+- truth: "scripts/verify-clean-install.sh exits 0 in a clean environment after asserting /api/health returns the 6-field JSON shape (DELV-01)."
+  status: failed
+  reason: "User reported: ran the script on dev machine. Steps 1-4 (venv create, pip install, npm install + build) all PASS. Step 5 fails: 2-second sleep is insufficient for cold-start uvicorn bind on a fresh .venv-verify (lifespan does initialize_database + reconcile + verify + sweep before uvicorn.run). curl returns 'Couldn't connect to server'; script exits 1."
+  severity: major
+  test: 1
+  artifacts:
+    - path: "scripts/verify-clean-install.sh:35"
+      issue: "sleep 2 too short for cold-start lifespan + uvicorn bind"
+  missing:
+    - "Replace `sleep 2` with a poll-loop that retries curl /api/health every 1s for up to 15s, falling through on first 200 OR exiting 1 with timeout message."
+    - "Optional: add a banner echo when the server becomes ready (e.g. 'Server bound after Ns')."
