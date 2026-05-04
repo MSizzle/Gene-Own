@@ -130,7 +130,7 @@ export function App() {
               <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">
                 <FileUp className="h-4 w-4" aria-hidden />
                 {uploading ? "Uploading" : "Upload VCF"}
-                <input className="sr-only" type="file" accept=".vcf,.vcf.gz" onChange={uploadFile} />
+                <input className="sr-only" type="file" accept=".vcf,.vcf.gz,.gz,application/gzip,text/x-vcard" onChange={uploadFile} />
               </label>
               <Button variant="secondary" onClick={refresh}>
                 <RefreshCw className="h-4 w-4" aria-hidden />
@@ -202,14 +202,16 @@ export function App() {
         {DISCLAIMER}
       </div>
 
-      {/* UI-08 Prometheus watermark (CONTEXT D-07 spec, verbatim CSS) */}
+      {/* UI-08 Prometheus watermark — theme-adaptive via --muted-foreground at 50% alpha
+          (CONTEXT D-07 originally specified white@0.30, which is invisible on the light
+          theme actually shipped; switched to muted-foreground for legibility). */}
       <div
         style={{
           position: "fixed",
           bottom: 4,
           right: 8,
           fontSize: "10px",
-          color: "rgba(255,255,255,0.30)",
+          color: "hsl(var(--muted-foreground) / 0.55)",
           pointerEvents: "none",
           zIndex: 1000,
         }}
