@@ -18,21 +18,20 @@ progress:
 
 ## Project Reference
 
-See: `.planning/PROJECT.md` (updated 2026-04-23)
+See: `.planning/PROJECT.md` (updated 2026-05-05 after v1.0 close)
 
 **Core value:** Deterministic, high-fidelity VCF parsing and reporting first; LLM explanation is additive and never authoritative.
-**Current focus:** v1.0 milestone close — `/gsd-complete-milestone v1.0`
+**Current focus:** v1.0 shipped 2026-05-05 — kick off v1.1 with `/gsd-new-milestone`.
 
 ## Current Position
 
-Phase: 06 (scope-parity-closure) — COMPLETE
-Plan: 3 of 3 complete; 06-HUMAN-UAT.md status complete (4 pass / 0 issues / 1 third-party blocked)
-Previous phase: 05.1 (ESCALATE-5.1 Bug Closure) — COMPLETE
-Next step: /gsd-complete-milestone v1.0
-Status: Audit returned tech_debt (paperwork only); doc-refresh applied — REQUIREMENTS.md trace + Nyquist frontmatter now reflect ground truth.
-Last activity: 2026-05-05 -- /gsd-audit-milestone v1.0 returned 58/60 satisfied + 2 partial-by-design + 0 unsatisfied; doc-refresh commit applied; v1.0-MILESTONE-AUDIT.md at .planning/
+Phase: — (between milestones)
+Milestone: v1.0 — SHIPPED 2026-05-05
+Next step: /gsd-new-milestone
+Status: All 7 v1.0 phases complete and verified. ROADMAP.md collapsed to milestone-grouped form; REQUIREMENTS.md archived to milestones/v1.0-REQUIREMENTS.md and removed from active root (a fresh REQUIREMENTS.md will be authored by /gsd-new-milestone).
+Last activity: 2026-05-05 -- /gsd-complete-milestone v1.0 archived ROADMAP + REQUIREMENTS + audit to milestones/, evolved PROJECT.md, created MILESTONES.md, tagged v1.0.
 
-Progress: `[██████████]` 100% of planned plans (23/23 complete)
+Progress: v1.0 complete (22/22 plans)
 
 ## Performance Metrics
 
