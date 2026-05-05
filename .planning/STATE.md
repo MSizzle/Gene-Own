@@ -1,17 +1,17 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.0
-milestone_name: milestone
-status: ready_to_execute
-stopped_at: Phase 6 Plan 03 planned (gap closure for SAFE-01/03, PLAT-06/07/10, DELV-01/02/04/05) — ready for /gsd-execute-phase 6
-last_updated: "2026-04-29T22:30:00Z"
-last_activity: 2026-04-29 -- Plan 06-03 authored via /gsd-plan-phase 6 --gaps --auto — 8 tasks closing the 8 VERIFICATION.md gaps; verified clean by gsd-plan-checker (all 12 dimensions PASS)
+milestone_name: Brownfield Fidelity Rebuild
+status: complete
+stopped_at: All 7 phases verified PASS; /gsd-audit-milestone v1.0 returned tech_debt (paperwork only); doc-refresh applied — ready for /gsd-complete-milestone v1.0
+last_updated: "2026-05-05T00:00:00Z"
+last_activity: 2026-05-05 -- /gsd-audit-milestone v1.0 returned 58/60 satisfied + 2 partial-by-design + 0 unsatisfied; doc-refresh commit flips 23 stale REQUIREMENTS.md trace rows + 2 stale Nyquist frontmatter flags; v1.0-MILESTONE-AUDIT.md written
 progress:
   total_phases: 7
-  completed_phases: 6
+  completed_phases: 7
   total_plans: 23
-  completed_plans: 20
-  percent: 87
+  completed_plans: 23
+  percent: 100
 ---
 
 # Project State
@@ -21,18 +21,18 @@ progress:
 See: `.planning/PROJECT.md` (updated 2026-04-23)
 
 **Core value:** Deterministic, high-fidelity VCF parsing and reporting first; LLM explanation is additive and never authoritative.
-**Current focus:** Phase 06 — scope-parity-closure (context gathered; ready to plan)
+**Current focus:** v1.0 milestone close — `/gsd-complete-milestone v1.0`
 
 ## Current Position
 
-Phase: 06 (scope-parity-closure) — IN PROGRESS
-Plan: 2 of 3 complete; 06-03 authored and verified, ready to execute
+Phase: 06 (scope-parity-closure) — COMPLETE
+Plan: 3 of 3 complete; 06-HUMAN-UAT.md status complete (4 pass / 0 issues / 1 third-party blocked)
 Previous phase: 05.1 (ESCALATE-5.1 Bug Closure) — COMPLETE
-Next phase: — (final phase of v1 milestone)
-Status: Plan 06-03 written (1016 lines, 8 tasks, 9 REQs); gsd-plan-checker PASSED all 12 dimensions; ready for /gsd-execute-phase 6
-Last activity: 2026-04-29 -- /gsd-plan-phase 6 --gaps --auto authored 06-03-PLAN.md closing the 8 VERIFICATION.md gaps (SAFE-01/03 lint, PLAT-06 enforcement, PLAT-07 EADDRINUSE, PLAT-10 paths.py, DELV-01/02/04/05 deps + run-book)
+Next step: /gsd-complete-milestone v1.0
+Status: Audit returned tech_debt (paperwork only); doc-refresh applied — REQUIREMENTS.md trace + Nyquist frontmatter now reflect ground truth.
+Last activity: 2026-05-05 -- /gsd-audit-milestone v1.0 returned 58/60 satisfied + 2 partial-by-design + 0 unsatisfied; doc-refresh commit applied; v1.0-MILESTONE-AUDIT.md at .planning/
 
-Progress: `[████████░░]` 87% of planned plans (20/23 complete)
+Progress: `[██████████]` 100% of planned plans (23/23 complete)
 
 ## Performance Metrics
 

@@ -1,10 +1,12 @@
 ---
 phase: 6
 slug: scope-parity-closure
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: complete
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-04-25
+updated: 2026-05-05
+note: "Frontmatter flipped during /gsd-audit-milestone v1.0 close. Wave 0 fully landed: 10 new test files (parser INFO/ALT/truncation, no-print lint, egress lint, telemetry banlist, EADDRINUSE, paths, build_info, Toast, useSampleNameMasking) — 120 pytest + 29 vitest green."
 ---
 
 # Phase 6 — Validation Strategy

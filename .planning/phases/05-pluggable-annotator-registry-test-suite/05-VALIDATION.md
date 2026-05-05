@@ -1,10 +1,12 @@
 ---
 phase: 5
 slug: pluggable-annotator-registry-test-suite
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: complete
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-04-24
+updated: 2026-05-05
+note: "Frontmatter flipped during /gsd-audit-milestone v1.0 close. Wave 0 fully landed: registry tests + parser edge cases + DAL + routes + vitest UI suites — 95+13 tests green."
 ---
 
 # Phase 5 — Validation Strategy
