@@ -1,4 +1,5 @@
 .venv/
+.venv-verify/
 __pycache__/
 *.pyc
 .DS_Store
@@ -7,3 +8,9 @@ app/data/*.duckdb.wal
 app/data/uploads/*
 app/web/node_modules/
 app/web/dist/
+
+# Real-data test fixtures — too large for git, not part of the canonical
+# example set. examples/sample.vcf (227B) is the run-book fixture and stays.
+examples/*.vcf.gz
+examples/*.bcf
+examples/*.bgz
