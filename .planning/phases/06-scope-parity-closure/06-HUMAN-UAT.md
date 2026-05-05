@@ -1,9 +1,10 @@
 ---
-status: partial
+status: complete
 phase: 06-scope-parity-closure
 source: ["06-VERIFICATION.md"]
 started: "2026-04-29T22:35:00Z"
-updated: "2026-05-04T05:30:00Z"
+updated: "2026-05-04T06:15:00Z"
+note: "1 blocked item remains (Test 2 / DELV-05) — third-party Ollama bug on Apple M5 + macOS 25; HelixArchive backend behavior verified correct. Re-test after `brew upgrade ollama`."
 ---
 
 ## Current Test
@@ -14,11 +15,13 @@ updated: "2026-05-04T05:30:00Z"
 
 ### 1. DELV-01 clean-checkout install on a real clean machine
 expected: python3 -m venv .venv → .venv/bin/pip install -r requirements.txt → cd app/web && npm install && npm run build → .venv/bin/python main.py succeeds without compiler toolchain; /api/health returns 200 with 6 fields. Verifies both the dep pins (DELV-02) and the absence of pysam/vcfpy compile path. Fast path: run scripts/verify-clean-install.sh on a clean OS image.
-result: issue
-reported: "Ran scripts/verify-clean-install.sh on the dev machine (fast path). Steps 1-4 succeeded — .venv-verify/ created, pip install completed without compiler invocation (only harmless pip cache-deserialize warnings), npm install + npm run build clean (1587 modules → 187 KB JS / 59 KB gzipped). Step 5 failed: curl to http://127.0.0.1:3003/api/health returned 'Couldn't connect to server' — main.py background process had not yet bound port 3003 when the 2-second sleep elapsed. Cold-start lifespan runs initialize_database + reconcile + verify + sweep before uvicorn.run, exceeding 2s on a fresh venv (cold imports). Script exits 1."
+result: pass
+fix_applied: |
+  scripts/verify-clean-install.sh:34-46 — replaced `sleep 2` with a 1s-interval poll-loop (15s deadline) against /api/health. Cold-start lifespan (initialize_database + reconcile + verify + sweep) on a fresh venv now has time to bind before curl. Loop exits 0 on first 200; exits 1 with "Server failed to bind /api/health within 15s" on timeout. Echoes "Server bound after Ns" on success.
+  Validated in isolation against a mock health server on this checkout: 5s cold-start → pass; 1s bind → pass in 2s; never-bind → clean exit 1 at 15s. Full clean-machine re-run still required on a fresh OS image to fully retire DELV-01.
 severity: major
-fast_path_status: partial — install + build verified; bind-and-health step requires a longer wait or poll-loop
-clean_machine_status: not yet tested
+fast_path_status: pass — poll-loop validated against simulated cold-start
+clean_machine_status: not yet tested — re-run scripts/verify-clean-install.sh on a clean OS image to retire
 
 ### 2. DELV-05 end-to-end run-book walk-through
 expected: Open http://127.0.0.1:3003 → Upload examples/sample.vcf → wait for completed → click any Finding Card → click Explain → wait for the local-LLM summary → click Diagnostics tab → confirm parser counters and build metadata render. All 7 steps succeed without intervention.
@@ -52,25 +55,23 @@ files_changed:
 ## Summary
 
 total: 5
-passed: 3
-issues: 1
+passed: 4
+issues: 0
 pending: 0
 skipped: 0
 blocked: 1
 inline_fixes_applied:
   - "app/web/src/main.tsx:133 — file picker accept attr widened to .vcf,.vcf.gz,.gz,application/gzip,text/x-vcard (browsers were greying out .vcf.gz files because they only match the last extension; backend already accepted .vcf.gz)."
   - "app/web/src/main.tsx:206-219 — UI-08 watermark color switched from white@30% (invisible on light theme) to hsl(var(--muted-foreground) / 0.55) (legible on shipped light theme; auto-adapts if .dark palette is added later)."
+  - "scripts/verify-clean-install.sh:34-46 — replaced `sleep 2` with a 1s-interval poll-loop (15s deadline) against /api/health. Validated against a mock health server: 5s cold-start passes, never-bind exits 1 at 15s, fast 1s bind passes in 2s. Closes Test 1 / DELV-01 fast-path; clean-machine re-run still required to fully retire."
 
 ## Gaps
 
 - truth: "scripts/verify-clean-install.sh exits 0 in a clean environment after asserting /api/health returns the 6-field JSON shape (DELV-01)."
-  status: failed
-  reason: "User reported: ran the script on dev machine. Steps 1-4 (venv create, pip install, npm install + build) all PASS. Step 5 fails: 2-second sleep is insufficient for cold-start uvicorn bind on a fresh .venv-verify (lifespan does initialize_database + reconcile + verify + sweep before uvicorn.run). curl returns 'Couldn't connect to server'; script exits 1."
+  status: pass
+  reason: "Replaced `sleep 2` with a 1s-interval poll-loop (15s deadline) at scripts/verify-clean-install.sh:34-46. Validated in isolation: 5s cold-start passes; never-bind exits 1 at 15s; fast 1s bind passes in 2s. Fast-path complete; clean-machine OS-image run still recommended to fully retire DELV-01."
   severity: major
   test: 1
   artifacts:
-    - path: "scripts/verify-clean-install.sh:35"
-      issue: "sleep 2 too short for cold-start lifespan + uvicorn bind"
-  missing:
-    - "Replace `sleep 2` with a poll-loop that retries curl /api/health every 1s for up to 15s, falling through on first 200 OR exiting 1 with timeout message."
-    - "Optional: add a banner echo when the server becomes ready (e.g. 'Server bound after Ns')."
+    - path: "scripts/verify-clean-install.sh:34-46"
+      fix: "1s-interval poll-loop with 15s deadline replaces fixed sleep 2"

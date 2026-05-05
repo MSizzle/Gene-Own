@@ -31,10 +31,21 @@ echo "[4/5] Starting main.py in background ..."
 "$VERIFY_VENV/bin/python" main.py &
 SERVER_PID=$!
 
-# Wait for bind — single sleep, server startup is async.
-sleep 2
+# Poll /api/health for up to 15s — cold-start lifespan (initialize_database +
+# reconcile + verify + sweep) on a fresh venv exceeds a fixed 2s sleep.
+echo "[5/5] Waiting for /api/health to come up (max 15s) ..."
+start=$SECONDS
+deadline=$((SECONDS + 15))
+until curl -fsS -o /dev/null http://127.0.0.1:3003/api/health 2>/dev/null; do
+    if (( SECONDS >= deadline )); then
+        echo "Server failed to bind /api/health within 15s" >&2
+        exit 1
+    fi
+    sleep 1
+done
+echo "Server bound after $((SECONDS - start))s"
 
-echo "[5/5] Curling /api/health and asserting 6-field JSON ..."
+echo "Asserting 6-field JSON shape ..."
 curl -fsS http://127.0.0.1:3003/api/health | python3 -c "
 import json, sys
 body = json.load(sys.stdin)
